@@ -20,8 +20,7 @@ import {BottomToolPortalContext} from '../../PluginsContainer';
 import Button from '../../widgets/Button';
 import ButtonBar from '../../widgets/ButtonBar';
 import ColorButton from '../../widgets/ColorButton';
-import TextInput from '../../widgets/TextInput';
-import {updateObjectLabel} from '../utils/MiscUtils3D';
+import LabelSettings3D from './LabelSettings3D';
 import NumericInput3D from './NumericInput3D';
 
 
@@ -103,7 +102,6 @@ export default class EditTool3D extends React.Component {
         numericInput: false,
         selectCount: 0,
         csgBackup: null,
-        label: '',
         snapTo3dEnabled: true,
         snapTo2dNodeEnabled: true,
         snapTo2dEdgeEnabled: true
@@ -241,13 +239,8 @@ export default class EditTool3D extends React.Component {
                     {LocaleUtils.tr("redlining.ctrlhint")}
                 </div>
             ) : null,
-            this.state.selectCount === 1 ? (
-                <div className="redlining-controlsbar" key="Label">
-                    <div className="redlining-control redlining-control-fill controlgroup">
-                        <span>{LocaleUtils.tr("draw3d.label")}:&nbsp;</span>
-                        <TextInput className="controlgroup-fillitem" onChange={this.setLabel} value={this.state.label} />
-                    </div>
-                </div>
+            this.state.selectCount === 1 && this.props.selectedObject ? (
+                <LabelSettings3D key="Label" object3d={this.props.selectedObject} sceneContext={this.props.sceneContext} />
             ) : null,
             this.state.selectCount === 2 ? (
                 <div className="redlining-controlsbar" key="CSGControls">
@@ -302,10 +295,23 @@ export default class EditTool3D extends React.Component {
         const rect = ev.target.getBoundingClientRect();
         const x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
         const y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-        const intersection = this.props.sceneContext.getSceneIntersection(x, y);
-        if (intersection) {
+
+        let hitLabelObject = null;
+        this.props.sceneContext.scene.scene.traverse(obj => {
+            if (obj.isCSS2DObject) {
+                const objRect = obj.element.getBoundingClientRect();
+                if (
+                    (objRect.x <= ev.clientX && objRect.x + objRect.width >= ev.clientX) &&
+                    (objRect.y <= ev.clientY && objRect.y + objRect.height >= ev.clientY) &&
+                    obj.userData.parentObject
+                ) {
+                    hitLabelObject = obj.userData.parentObject;
+                }
+            }
+        });
+        const object = hitLabelObject ?? this.props.sceneContext.getSceneIntersection(x, y)?.object;
+        if (object) {
             // Check if closest (first) intersected object is within the current draw group
-            const object = intersection.object;
             const drawGroup = this.props.sceneContext.getSceneObject(this.props.drawGroupId);
             for (let parent = object.parent; parent; parent = parent.parent) {
                 if (parent === drawGroup) {
@@ -418,12 +424,6 @@ export default class EditTool3D extends React.Component {
     };
     clearCsgBackup = () => {
         this.setState({csgBackup: null});
-    };
-    setLabel = (text) => {
-        this.setState({label: text});
-        this.props.selectedObject.userData.label = text;
-        updateObjectLabel(this.props.selectedObject, this.props.sceneContext);
-        this.props.sceneContext.scene.notifyChange(this.props.selectedObject);
     };
     cloneSelectedObject = () => {
         if (this.props.selectedObject) {

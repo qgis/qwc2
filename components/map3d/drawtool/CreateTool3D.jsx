@@ -16,6 +16,7 @@ import LocaleUtils from '../../../utils/LocaleUtils';
 import Icon from '../../Icon';
 import ColorButton from '../../widgets/ColorButton';
 import NumberInput from '../../widgets/NumberInput';
+import {updateObjectLabel} from '../utils/MiscUtils3D';
 
 
 export default class CreateTool3D extends React.Component {
@@ -110,6 +111,8 @@ export default class CreateTool3D extends React.Component {
             geometry = new SphereGeometry( 0.5 * s );
         } else if (this.props.geomType === "Cone") {
             geometry = new ConeGeometry( 0.5 * s, s );
+        } else if (this.props.geomType === "Text") {
+            geometry = new SphereGeometry( 0 );
         }
         if (geometry) {
             geometry.rotateX(Math.PI / 2); // Z-up
@@ -122,6 +125,11 @@ export default class CreateTool3D extends React.Component {
             mesh.position.copy(new Vector3(Math.round(pos.x), Math.round(pos.y), Math.floor(pos.z + 0.5 * s)));
             mesh.updateMatrixWorld();
             drawGroup.attach(mesh);
+            if (this.props.geomType === "Text") {
+                mesh.userData.label = LocaleUtils.tr("common.text");
+                mesh.userData.textOnly = true;
+                updateObjectLabel(mesh, this.props.sceneContext);
+            }
             this.props.sceneContext.scene.notifyChange();
             this.props.objectCreated(mesh);
             this.props.sceneContext.computeBoundsTree(mesh);

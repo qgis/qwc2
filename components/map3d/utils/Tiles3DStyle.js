@@ -207,6 +207,7 @@ const Tiles3DStyle = {
         if (!isEmpty(labels)) {
             const tileLabels = {};
             const labelObjects = new Group();
+            labelObjects.rotation.x = Math.PI / 2; // Labels are Z-up, the tileset group is Y-up
             Object.entries(labels).forEach(([featureId, entry]) => {
                 const pos = new Vector3(
                     entry.pos[0] / entry.count,
@@ -219,7 +220,7 @@ const Tiles3DStyle = {
                     entry.pos[2] / entry.count
                 ).applyMatrix4(entry.matrix);
                 tileLabels[featureId] = {pos, label: entry.label, labelOffset: entry.labelOffset};
-                tileLabels[featureId].labelObject = createLabelObject(entry.label, pos, sceneContext, 0, entry.labelOffset + (maxpos.y - pos.y));
+                tileLabels[featureId].labelObject = createLabelObject(entry.label, new Vector3(pos.x, pos.z, pos.y), sceneContext, -entry.labelOffset - (maxpos.y - pos.y), group);
                 labelObjects.add(tileLabels[featureId].labelObject);
             });
             group.userData.tileLabels = tileLabels;

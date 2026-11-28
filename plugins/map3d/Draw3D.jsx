@@ -101,7 +101,8 @@ class Draw3D extends React.Component {
                 {key: "Pyramid", tooltip: LocaleUtils.tr("draw3d.pyramid"), icon: "pyramid", data: {action: "Create", geomType: "Pyramid"}},
                 {key: "Sphere", tooltip: LocaleUtils.tr("draw3d.sphere"), icon: "sphere", data: {action: "Create", geomType: "Sphere"}},
                 {key: "Cone", tooltip: LocaleUtils.tr("draw3d.cone"), icon: "cone", data: {action: "Create", geomType: "Cone"}}
-            ]
+            ],
+            {key: "Text", tooltip: LocaleUtils.tr("common.text"), icon: "text", data: {action: "Create", geomType: "Text"}}
         ];
         const editButtons = [
             {key: "Pick", tooltip: LocaleUtils.tr("common.pick"), icon: "nodetool", data: {action: "Pick", geomType: null}},
