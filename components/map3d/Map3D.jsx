@@ -787,14 +787,24 @@ class Map3D extends React.Component {
             applyTilesetStyle(url);
         }
     };
-    zoomToObject = (objectId, margin = 20) => {
-        const obj = this.state.sceneContext.getSceneObject(objectId);
+    zoomToObject = (entryId, margin = 20) => {
+        const entry = this.state.sceneContext.objectTree[entryId];
         const bbox = new Box3();
-        if (obj?.tiles) {
-            obj.tiles.getBoundingBox(bbox);
-        } else {
-            bbox.setFromObject(obj);
-        }
+        const expandBoxForEntry = e => {
+            (e.children || []).forEach(childId => {
+                expandBoxForEntry(this.state.sceneContext.objectTree[childId]);
+            });
+            const obj = e.objectId ? this.state.sceneContext.getSceneObject(e.objectId) : null;
+            if (obj?.tiles) {
+                const tilesbox = new Box3();
+                if (obj.tiles.getBoundingBox(tilesbox)) {
+                    bbox.union(tilesbox);
+                }
+            } else if (obj) {
+                bbox.expandByObject(obj);
+            }
+        };
+        expandBoxForEntry(entry);
         if (!bbox.isEmpty()) {
             const bounds = [
                 bbox.min.x - margin,
