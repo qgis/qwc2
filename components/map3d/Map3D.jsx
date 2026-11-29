@@ -668,22 +668,46 @@ class Map3D extends React.Component {
             const objectTree = {...state.sceneContext.objectTree};
             const prevOptions = objectTree[objectId] || {};
             options = {...prevOptions, ...options};
-            // Don't allow hiding the visible child of a mutex group
-            if (objectTree[options.parent]?.mutuallyExclusive && !options.visibility && prevOptions.visibility) {
-                options.visibility = true;
-            }
-            if (options.objectId) {
-                this.applySceneObjectState(objectId, options, prevOptions, objectTree);
-            } else if (options.children && options.visibility !== prevOptions.visibility) {
-                this.setChildObjectVisibility(objectTree, options.children, options.visibility, flags.groupTogglesSublayers);
-            }
-            return {
-                sceneContext: {
-                    ...state.sceneContext,
-                    objectTree: {...objectTree, [objectId]: options}
+
+            objectTree[objectId] = options;
+
+            if (options.visibility !== prevOptions.visibility) {
+                // Recompute visibility tree:
+                // - Propagate tree visibilities if groupTogglesSublayers
+                // - Make child objects recompute their item visibility
+                if (objectTree[options.parent]?.mutuallyExclusive) {
+                    if (prevOptions.visibility) {
+                        // Disallow hiding visible child of a mutex group
+                        options.visibility = true;
+                    } else {
+                        // Ensure mutex groups have one visible child
+                        objectTree[options.parent].children.forEach(childId => {
+                            if (childId !== objectId) {
+                                objectTree[childId] = {...objectTree[childId], visibility: false};
+                                this.applyTreeVisibility(objectTree, childId, false, flags.groupTogglesSublayers, true);
+                            }
+                        });
+                    }
                 }
-            };
+                this.applyTreeVisibility(objectTree, objectId, options.visibility, flags.groupTogglesSublayers);
+            } else if (options.objectId) {
+                this.applySceneObjectState(objectId, options, prevOptions, objectTree);
+            }
+            return {sceneContext: {...state.sceneContext, objectTree}};
         });
+    };
+    applyTreeVisibility = (objectTree, objectId, visibility, propagateVisibility, parentIsMutex) => {
+        const prevOptions = objectTree[objectId];
+        if (propagateVisibility && !parentIsMutex) {
+            objectTree[objectId] = {...objectTree[objectId], visibility};
+        }
+        if (objectTree[objectId].children) {
+            objectTree[objectId].children.forEach(childId => {
+                this.applyTreeVisibility(objectTree, childId, visibility, propagateVisibility, objectTree[objectId].mutuallyExclusive);
+            });
+        } else {
+            this.applySceneObjectState(objectId, objectTree[objectId], prevOptions, objectTree);
+        }
     };
     applySceneObjectState = (objectId, options, prevOptions, objectTree) => {
         const object = this.objectMap[objectId];
@@ -691,25 +715,15 @@ class Map3D extends React.Component {
             return;
         }
         let changed = false;
-        if (options.visibility !== prevOptions.visibility || options.opacity !== prevOptions?.opacity) {
-            // Visible if object is visible and parents also
-            let isVisible = options.opacity > 0 && options.visibility;
-            for (let curId = options.parent; isVisible && curId !== undefined; curId = objectTree[curId].parent) {
-                isVisible &&= objectTree[curId].visibility;
-            }
-            changed |= object.visible !== isVisible;
-            object.visible = isVisible;
-            if (objectTree[options.parent]?.mutuallyExclusive && objectTree[options.parent].children) {
-                objectTree[options.parent].children.forEach(child => {
-                    if (child !== objectId) {
-                        objectTree[child] = {...objectTree[child], visibility: false};
-                        if (this.objectMap[child]) {
-                            this.objectMap[child].visible = false;
-                        }
-                    }
-                });
-            }
+
+        // Visible if object is visible and parents also
+        let isVisible = options.opacity > 0 && options.visibility;
+        for (let curId = options.parent; isVisible && curId !== undefined; curId = objectTree[curId].parent) {
+            isVisible &&= objectTree[curId].visibility;
         }
+        changed |= object.visible !== isVisible;
+        object.visible = isVisible;
+
         if (options.opacity !== prevOptions?.opacity) {
             if (object.opacity !== undefined) {
                 object.opacity = options.opacity / 255;
@@ -742,26 +756,6 @@ class Map3D extends React.Component {
         if (options.style !== prevOptions?.style) {
             this.loadTilesetStyle(objectId, options.styles?.[options.style]);
         }
-    };
-    setChildObjectVisibility = (objectTree, children, visibility, groupTogglesSublayers) => {
-        children.forEach(nodeId => {
-            if (objectTree[nodeId].children) {
-                this.setChildObjectVisibility(objectTree, objectTree[nodeId].children, visibility && objectTree[nodeId].visibility);
-            } else {
-                if (groupTogglesSublayers) {
-                    objectTree[nodeId] = {...objectTree[nodeId], visibility: visibility};
-                }
-                const child = objectTree[nodeId];
-                const newVisible = visibility && child.visibility && child.opacity > 0;
-                if (this.objectMap[child.objectId]) {
-                    const changed = newVisible !== this.objectMap[child.objectId].visible;
-                    this.objectMap[child.objectId].visible = newVisible;
-                    if (changed) {
-                        this.instance.notifyChange(this.objectMap[child.objectId]);
-                    }
-                }
-            }
-        });
     };
     notifyObjectAdded = (obj) => {
         this.objectAddedListeners.forEach(listener => listener(obj));
