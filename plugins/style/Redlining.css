@@ -1,14 +1,11 @@
 div.redlining-controlsbar {
     display: flex;
     margin: 0.25em 0;
+    gap: 0.25em;
 }
 
 div.redlining-groupcontrol {
     flex: 0 0 auto;
-}
-
-div.redlining-groupcontrol:not(:last-child) {
-    margin-right: 0.25em;
 }
 
 div.redlining-groupcontrol > div:first-child {
@@ -25,7 +22,6 @@ div.redlining-control {
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    margin: 0 0.125em;
 }
 
 div.redlining-control-fill {
