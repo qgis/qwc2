@@ -11,6 +11,7 @@ import {connect} from 'react-redux';
 
 import FileSaver from 'file-saver';
 import formDataEntries from 'formdata-json';
+import html2canvas from 'html2canvas';
 import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
 import {SRGBColorSpace, Vector2, WebGLRenderTarget} from 'three';
@@ -244,7 +245,7 @@ class MapExport3D extends React.Component {
         const {x, y, width, height} = frame;
         this.setState({frame: {x, y, width, height}});
     };
-    takeScreenshot = (scale, window) => {
+    takeScreenshot = async(scale, window) => {
         const renderer = this.props.sceneContext.scene.renderer;
         const scene = this.props.sceneContext.scene.scene;
         const camera = this.props.sceneContext.scene.view.camera;
@@ -286,6 +287,19 @@ class MapExport3D extends React.Component {
         }
         context.putImageData(imageData, 0, 0);
 
+        // Overlay CSS2DObjects
+        const overlayCanvas = await html2canvas(
+            this.props.sceneContext.scene.css2DRenderer.domElement,
+            {
+                backgroundColor: null,
+                scale: scale,
+                ...window
+            }
+        );
+
+        // Composite the HTML overlay.
+        context.drawImage(overlayCanvas, 0, 0);
+
         // Restore original renderer target
         renderer.setSize(originalSize.x, originalSize.y);
         renderer.setPixelRatio(window.devicePixelRatio);
@@ -294,7 +308,7 @@ class MapExport3D extends React.Component {
 
         return {canvas, imageData};
     };
-    export = (ev) => {
+    export = async(ev) => {
         ev.preventDefault();
         if (!this.state.frame || this.state.frame.width <= 0 || this.state.frame.height <= 0) {
             return;
@@ -309,7 +323,7 @@ class MapExport3D extends React.Component {
         }
 
         this.setState({exporting: true});
-        const {canvas, imageData} = this.takeScreenshot(exportScale, this.state.frame);
+        const {canvas, imageData} = await this.takeScreenshot(exportScale, this.state.frame);
 
         if (this.state.selectedFormat === "application/pdf") {
             canvas.toBlob((blob) => {
