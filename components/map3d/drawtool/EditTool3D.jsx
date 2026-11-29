@@ -201,7 +201,7 @@ export default class EditTool3D extends React.Component {
     render() {
         const editButtons = [
             {key: "translate", label: LocaleUtils.tr("draw3d.translate")},
-            {key: "scale", label: LocaleUtils.tr("draw3d.scale")},
+            !this.props.selectedObject?.userData?.textOnly ? {key: "scale", label: LocaleUtils.tr("draw3d.scale")} : null,
             {key: "rotate", label: LocaleUtils.tr("draw3d.rotate")}
         ];
         const extraButtons = [
@@ -216,10 +216,12 @@ export default class EditTool3D extends React.Component {
         return [
             (
                 <div className="redlining-controlsbar" key="BasicControls">
-                    <div className="redlining-control">
-                        <Icon className="redlining-control-icon" icon="pen" size="large" />
-                        <ColorButton alpha={false} color={this.props.color} onColorChanged={this.props.colorChanged} />
-                    </div>
+                    {!this.props.selectedObject?.userData?.textOnly && (
+                        <div className="redlining-control">
+                            <Icon className="redlining-control-icon" icon="fill" size="large" />
+                            <ColorButton alpha={false} color={this.props.color} onColorChanged={this.props.colorChanged} />
+                        </div>
+                    )}
                     <div className="redlining-control">
                         <ButtonBar active={this.state.mode} buttons={editButtons} onClick={mode => this.setState({mode})} />
                     </div>

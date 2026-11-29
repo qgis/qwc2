@@ -63,7 +63,7 @@ export default class NumericInput3D extends React.Component {
         const pos = this.state.pos;
         const rot = this.state.rot;
         const scale = this.state.scale;
-        const size = this.state.size;
+        const size = !this.props.selectedObject?.userData?.textOnly ? this.state.size : null;
         const disabled = !this.props.selectedObject;
         const unit = CoordinatesUtils.getUnits(this.props.sceneContext.mapCrs);
         const hanchors = [
@@ -94,12 +94,14 @@ export default class NumericInput3D extends React.Component {
                                 <td><NumberInput decimals={1} disabled={disabled} onChange={y => this.updateRotation(1, y)} suffix="°" value={rot[1]} /></td>
                                 <td><NumberInput decimals={1} disabled={disabled} onChange={z => this.updateRotation(2, z)} suffix="°" value={rot[2]} /></td>
                             </tr>
-                            <tr>
-                                <td>{LocaleUtils.tr("draw3d.thescale")}</td>
-                                <td><NumberInput decimals={1} disabled={disabled} min={0.1} onChange={x => this.updateScale(0, x)} value={scale[0]} /></td>
-                                <td><NumberInput decimals={1} disabled={disabled} min={0.1} onChange={y => this.updateScale(1, y)} value={scale[1]} /></td>
-                                <td><NumberInput decimals={1} disabled={disabled} min={0.1} onChange={z => this.updateScale(2, z)} value={scale[2]} /></td>
-                            </tr>
+                            {!this.props.selectedObject?.userData?.textOnly && (
+                                <tr>
+                                    <td>{LocaleUtils.tr("draw3d.thescale")}</td>
+                                    <td><NumberInput decimals={1} disabled={disabled} min={0.1} onChange={x => this.updateScale(0, x)} value={scale[0]} /></td>
+                                    <td><NumberInput decimals={1} disabled={disabled} min={0.1} onChange={y => this.updateScale(1, y)} value={scale[1]} /></td>
+                                    <td><NumberInput decimals={1} disabled={disabled} min={0.1} onChange={z => this.updateScale(2, z)} value={scale[2]} /></td>
+                                </tr>
+                            )}
                             {size ? (
                                 <tr>
                                     <td>{LocaleUtils.tr("draw3d.thesize")} [{unit}]</td>

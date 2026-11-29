@@ -47,10 +47,10 @@ export default class CreateTool3D extends React.Component {
         renderer.domElement.removeEventListener("pointerdown", this.drawShapeOnRelease);
     }
     render() {
-        return (
+        return this.props.geomType !== "Text" && (
             <div className="redlining-controlsbar">
                 <div className="redlining-control">
-                    <Icon className="redlining-control-icon" icon="pen" size="large" />
+                    <Icon className="redlining-control-icon" icon="fill" size="large" />
                     <ColorButton alpha={false} color={this.props.color} onColorChanged={this.props.colorChanged} />
                 </div>
                 <div className="redlining-control">
