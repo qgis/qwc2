@@ -53,7 +53,6 @@ export function createLabelObject(text, pos, sceneContext, offset, parentObject 
     labelObject.userData.sceneResizeCallback = ({width, height}) => {
         linemat.resolution.set(width, height);
     };
-    labelObject.userData.parentObject = parentObject;
     labelObject.userData.offset = offset;
     sceneContext.scene.view.addEventListener('view-resized', labelObject.userData.sceneResizeCallback);
     return labelObject;

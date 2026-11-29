@@ -304,10 +304,9 @@ export default class EditTool3D extends React.Component {
                 const objRect = obj.element.getBoundingClientRect();
                 if (
                     (objRect.x <= ev.clientX && objRect.x + objRect.width >= ev.clientX) &&
-                    (objRect.y <= ev.clientY && objRect.y + objRect.height >= ev.clientY) &&
-                    obj.userData.parentObject
+                    (objRect.y <= ev.clientY && objRect.y + objRect.height >= ev.clientY)
                 ) {
-                    hitLabelObject = obj.userData.parentObject;
+                    hitLabelObject = obj.parent;
                 }
             }
         });
