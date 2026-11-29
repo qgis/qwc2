@@ -252,11 +252,11 @@ class LayerTree3D extends React.Component {
         let visible = 0;
         entry.children.map(childId => {
             const child = this.props.sceneContext.objectTree[childId];
-            const sublayervisibility = child.visibility ?? true;
-            if (child.children && sublayervisibility) {
-                visible += this.computeObjectTreeVisibility(entry);
+            const childvisibility = child.visibility ?? true;
+            if (child.children && childvisibility) {
+                visible += this.computeObjectTreeVisibility(child);
             } else {
-                visible += sublayervisibility ? 1 : 0;
+                visible += childvisibility ? 1 : 0;
             }
         });
         return visible / entry.children.length;
