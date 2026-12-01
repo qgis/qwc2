@@ -14,9 +14,10 @@ import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
 import {v4 as uuidv4} from 'uuid';
 
-import {setEditContext, clearEditContext} from '../actions/editing';
+import {acquireEditLock, clearEditContext, editDatasetChanged, releaseEditLock, setEditContext} from '../actions/editing';
 import {refreshLayer} from '../actions/layers';
 import {setCurrentTaskBlocked} from '../actions/task';
+import {isEditLocked} from '../reducers/editing';
 import ConfigUtils from '../utils/ConfigUtils';
 import CoordinatesUtils from '../utils/CoordinatesUtils';
 import {FeatureCache, getFeatureTemplate, KeyValCache, parseExpressionsAsync} from '../utils/EditingUtils';
@@ -31,11 +32,14 @@ import './style/AttributeForm.css';
 
 class AttributeForm extends React.Component {
     static propTypes = {
+        acquireEditLock: PropTypes.func,
         childPickFilter: PropTypes.func,
         clearEditContext: PropTypes.func,
         deleteLabel: PropTypes.string,
         editConfigs: PropTypes.object,
         editContext: PropTypes.object,
+        editDatasetChanged: PropTypes.func,
+        editingState: PropTypes.object,
         hideDelete: PropTypes.bool,
         iface: PropTypes.object,
         map: PropTypes.object,
@@ -45,6 +49,7 @@ class AttributeForm extends React.Component {
         onDiscard: PropTypes.func,
         readOnly: PropTypes.bool,
         refreshLayer: PropTypes.func,
+        releaseEditLock: PropTypes.func,
         report: PropTypes.bool,
         setCurrentTaskBlocked: PropTypes.func,
         setEditContext: PropTypes.func,
@@ -67,7 +72,60 @@ class AttributeForm extends React.Component {
         super(props);
         this.form = null;
     }
+    lockOwner = uuidv4();
+    pendingWrite = false;
+    unmounted = false;
+    refreshRequest = null;
+
+    datasetRevision = (dataset) => this.props.editingState.revisions[dataset] ?? 0;
+
+    editBlocked = () => {
+        const {id, editConfig, datasetRevision} = this.props.editContext;
+        const dataset = editConfig.editDataset;
+        return (datasetRevision ?? 0) !== this.datasetRevision(dataset) ||
+            isEditLocked(this.props.editingState, dataset, this.lockOwner, id);
+    };
+
+    refreshFeature = () => {
+        const {id, editConfig, feature, datasetRevision} = this.props.editContext;
+        const revision = this.datasetRevision(editConfig.editDataset);
+        if (!feature || (datasetRevision ?? 0) === revision) {
+            this.refreshRequest = null;
+            return;
+        }
+        const request = {id, dataset: editConfig.editDataset, featureId: feature.id, revision};
+        if (this.refreshRequest && Object.keys(request).every(key => request[key] === this.refreshRequest[key])) {
+            return;
+        }
+        this.refreshRequest = request;
+        const applyFeature = (freshFeature) => {
+            const current = this.props.editContext;
+            if (!freshFeature || this.unmounted || this.refreshRequest !== request ||
+                    current.id !== id || current.editConfig?.editDataset !== editConfig.editDataset ||
+                    current.feature?.id !== feature.id || this.datasetRevision(editConfig.editDataset) !== revision) {
+                return;
+            }
+            this.props.setEditContext(id, {feature: freshFeature, datasetRevision: revision});
+        };
+        if (feature.id == null) {
+            applyFeature(feature);
+        } else {
+            this.props.iface.getFeatureById(editConfig, feature.id, this.props.map.projection, freshFeature => {
+                if (freshFeature && !isEmpty(this.state.relationTables)) {
+                    this.loadRelationValues(freshFeature, applyFeature);
+                } else {
+                    applyFeature(freshFeature);
+                }
+            });
+        }
+    };
+
+    componentDidMount() {
+        this.refreshFeature();
+    }
+
     componentDidUpdate(prevProps, prevState) {
+        this.refreshFeature();
         if (prevProps.editContext.changed !== this.props.editContext.changed) {
             this.props.setCurrentTaskBlocked(this.props.editContext.changed === true, LocaleUtils.tr("editing.unsavedchanged"));
         }
@@ -90,6 +148,7 @@ class AttributeForm extends React.Component {
         }
     }
     componentWillUnmount() {
+        this.unmounted = true;
         if (!this.props.nested) {
             KeyValCache.clear();
             FeatureCache.clear();
@@ -99,10 +158,11 @@ class AttributeForm extends React.Component {
         const captchaRequired = ConfigUtils.getConfigProp("editServiceCaptchaSiteKey") && !ConfigUtils.getConfigProp("username");
         const captchaPending = captchaRequired && !this.state.captchaResponse;
 
+        const editBlocked = this.editBlocked();
         let commitBar = null;
         if (this.props.editContext.changed) {
             const commitButtons = [
-                {key: 'Commit', icon: this.state.formValid ? 'ok' : 'warning', label: this.state.formValid ? LocaleUtils.tr("editing.commit") : LocaleUtils.tr("editing.invalidform"), extraClasses: this.state.formValid ? "button-accept" : "button-warning", type: "submit", disabled: captchaPending},
+                {key: 'Commit', icon: this.state.formValid ? 'ok' : 'warning', label: this.state.formValid ? LocaleUtils.tr("editing.commit") : LocaleUtils.tr("editing.invalidform"), extraClasses: this.state.formValid ? "button-accept" : "button-warning", type: "submit", disabled: captchaPending || editBlocked || this.pendingWrite},
                 {key: 'Discard', icon: 'remove', label: LocaleUtils.tr("editing.discard"), extraClasses: "button-reject"}
             ];
             commitBar = (<ButtonBar buttons={commitButtons} onClick={this.onDiscard}/>); /* submit is handled via onSubmit in the form */
@@ -110,10 +170,10 @@ class AttributeForm extends React.Component {
 
         const editConfig = this.props.editContext.editConfig;
         const editPermissions = editConfig.permissions || {};
-        const readOnly = this.props.readOnly || (editPermissions.updatable === false && this.props.editContext.action === 'Pick');
+        const readOnly = editBlocked || this.pendingWrite || this.props.readOnly || (editPermissions.updatable === false && this.props.editContext.action === 'Pick');
 
         let deleteBar = null;
-        if (!this.props.hideDelete && this.props.editContext.action === 'Pick' && this.props.editContext.feature && !this.props.editContext.changed && editPermissions.deletable !== false && !this.props.readOnly) {
+        if ((!editBlocked || this.state.deleteClicked) && !this.props.hideDelete && this.props.editContext.action === 'Pick' && this.props.editContext.feature && !this.props.editContext.changed && editPermissions.deletable !== false && !this.props.readOnly) {
             // Delete button bar will appear by default if no permissions are defined in editConfig or when deletable permission is set
             if (!this.state.deleteClicked) {
                 const deleteButtons = [
@@ -122,7 +182,7 @@ class AttributeForm extends React.Component {
                 deleteBar = (<ButtonBar buttons={deleteButtons} onClick={this.deleteClicked} />);
             } else {
                 const deleteButtons = [
-                    {key: 'Yes', icon: 'ok', label: LocaleUtils.tr("editing.reallydelete"), extraClasses: "button-accept", disabled: captchaPending},
+                    {key: 'Yes', icon: 'ok', label: LocaleUtils.tr("editing.reallydelete"), extraClasses: "button-accept", disabled: captchaPending || editBlocked || this.pendingWrite},
                     {key: 'No', icon: 'remove', label: LocaleUtils.tr("editing.canceldelete"), extraClasses: "button-reject"}
                 ];
                 deleteBar = (<ButtonBar buttons={deleteButtons} onClick={this.deleteFeature} />);
@@ -351,7 +411,7 @@ class AttributeForm extends React.Component {
         this.setState({childEdit: null});
     };
     onDiscard = (action) => {
-        if (action === "Discard") {
+        if (action === "Discard" && !this.pendingWrite) {
             this.props.setCurrentTaskBlocked(false);
             if (!this.props.onDiscard || !this.props.onDiscard()) {
                 if (this.props.editContext.action === 'Pick') {
@@ -393,6 +453,9 @@ class AttributeForm extends React.Component {
         parseExpressionsAsync(
             constraintExpressions, feature, this.props.editContext.editConfig, this.props.iface, this.props.editContext.mapPrefix, this.props.map.projection, false
         ).then(result => {
+            if (!this.form) {
+                return;
+            }
             let valid = this.form.checkValidity();
             const reasons = [];
             Object.entries(result).forEach(([key, value]) => {
@@ -422,14 +485,21 @@ class AttributeForm extends React.Component {
     };
     onSubmit = (ev) => {
         ev.preventDefault();
-        this.validateForm(this.props.editContext.feature, this.doSubmit, (reasons) => {
+        const feature = this.props.editContext.feature;
+        this.validateForm(feature, () => {
+            if (this.props.editContext.feature === feature) {
+                this.doSubmit();
+            }
+        }, (reasons) => {
             /* eslint-disable-next-line */
             alert(LocaleUtils.tr("editing.contraintviolation") + ":\n" + reasons.join("\n"));
         });
     };
     doSubmit = () => {
-
-        this.setState({busy: true});
+        const action = this.props.editContext.action;
+        if (this.props.readOnly || !this.props.editContext.changed || !["Draw", "Pick"].includes(action) || !this.beginWrite()) {
+            return;
+        }
 
         let feature = this.props.editContext.feature;
         // Ensure properties is not null
@@ -615,21 +685,51 @@ class AttributeForm extends React.Component {
             featureData.set('g-recaptcha-response', this.state.captchaResponse);
         }
 
-        if (this.props.editContext.action === "Draw") {
+        const context = this.props.editContext;
+        if (context.action === "Draw") {
             if (this.props.iface.addFeatureMultipart) {
-                this.props.iface.addFeatureMultipart(editConfig, this.props.map.projection, featureData, (success, result) => this.featureCommited(success, result));
+                this.props.iface.addFeatureMultipart(editConfig, this.props.map.projection, featureData, (success, result) => this.featureCommited(context, success, result));
             } else {
-                this.props.iface.addFeature(editConfig.editDataset, feature, this.props.map.projection, (success, result) => this.featureCommited(success, result));
+                this.props.iface.addFeature(editConfig.editDataset, feature, this.props.map.projection, (success, result) => this.featureCommited(context, success, result));
             }
         } else if (this.props.editContext.action === "Pick") {
             if (this.props.iface.editFeatureMultipart) {
-                this.props.iface.editFeatureMultipart(editConfig, this.props.map.projection, feature.id, featureData, (success, result) => this.featureCommited(success, result));
+                this.props.iface.editFeatureMultipart(editConfig, this.props.map.projection, feature.id, featureData, (success, result) => this.featureCommited(context, success, result));
             } else {
-                this.props.iface.editFeature(editConfig.editDataset, feature, this.props.map.projection, (success, result) => this.featureCommited(success, result));
+                this.props.iface.editFeature(editConfig.editDataset, feature, this.props.map.projection, (success, result) => this.featureCommited(context, success, result));
             }
         }
     };
-    featureCommited = (success, result) => {
+    beginWrite = () => {
+        const {id, editConfig, datasetRevision} = this.props.editContext;
+        if (this.pendingWrite || !this.props.acquireEditLock(editConfig.editDataset, this.lockOwner, datasetRevision ?? 0, id)) {
+            return false;
+        }
+        this.pendingWrite = true;
+        this.setState({busy: true});
+        return true;
+    };
+
+    finishWrite = (context, success) => {
+        const {id, editConfig} = context;
+        const current = this.props.editContext;
+        const isCurrent = !this.unmounted && id === current.id && context.editConfig === current.editConfig &&
+            context.feature?.id === current.feature?.id;
+        if (success) {
+            this.props.editDatasetChanged(editConfig.editDataset, isCurrent ? id : this.lockOwner);
+        }
+        this.pendingWrite = false;
+        this.props.releaseEditLock(editConfig.editDataset, this.lockOwner);
+        if (!this.unmounted && !isCurrent) {
+            this.setState({busy: false});
+        }
+        return isCurrent;
+    };
+
+    featureCommited = (context, success, result) => {
+        if (!this.finishWrite(context, success)) {
+            return;
+        }
         if (!success) {
             this.commitFinished(false, result);
             return;
@@ -645,19 +745,29 @@ class AttributeForm extends React.Component {
         }
     };
     deleteClicked = () => {
+        if (this.editBlocked() || this.props.readOnly) {
+            return;
+        }
         this.setState({deleteClicked: true});
         this.props.setCurrentTaskBlocked(true, LocaleUtils.tr("editing.unsavedchanged"));
     };
     deleteFeature = (action) => {
         if (action === 'Yes') {
-            this.setState({busy: true});
+            if (!this.state.deleteClicked || this.props.readOnly || !this.beginWrite()) {
+                return;
+            }
+            const context = this.props.editContext;
 
             let recaptchaResponse = null;
             if (this.state.captchaResponse) {
                 recaptchaResponse = this.state.captchaResponse;
             }
 
-            this.props.iface.deleteFeature(this.props.editContext.editConfig, this.props.editContext.feature.id, this.deleteFinished, recaptchaResponse);
+            this.props.iface.deleteFeature(this.props.editContext.editConfig, this.props.editContext.feature.id, (success, result) => {
+                if (this.finishWrite(context, success)) {
+                    this.deleteFinished(success, result);
+                }
+            }, recaptchaResponse);
         } else {
             this.setState({deleteClicked: false});
             this.props.setCurrentTaskBlocked(false);
@@ -737,10 +847,14 @@ class AttributeForm extends React.Component {
 }
 
 export default connect(state => ({
+    editingState: state.editing,
     map: state.map,
     editConfigs: state.layers.editConfigs,
     theme: state.theme.current
 }), {
+    acquireEditLock: acquireEditLock,
+    editDatasetChanged: editDatasetChanged,
+    releaseEditLock: releaseEditLock,
     clearEditContext: clearEditContext,
     setEditContext: setEditContext,
     setCurrentTaskBlocked: setCurrentTaskBlocked,

@@ -9,12 +9,11 @@ import React from 'react';
 import {connect} from 'react-redux';
 import PropTypes from 'prop-types';
 
-import {setCurrentTask} from 'qwc2/actions/task';
-
-import AttributeTableWidget from 'qwc2/components/AttributeTableWidget';
-import ResizeableWindow from 'qwc2/components/ResizeableWindow';
-import EditingInterface from 'qwc2/utils/EditingInterface';
-import LocaleUtils from 'qwc2/utils/LocaleUtils';
+import {setCurrentTask} from '../actions/task';
+import AttributeTableWidget from '../components/AttributeTableWidget';
+import ResizeableWindow from '../components/ResizeableWindow';
+import EditingInterface from '../utils/EditingInterface';
+import LocaleUtils from '../utils/LocaleUtils';
 
 /**
  * Display the attribute table of layers in a dialog.

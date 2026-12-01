@@ -12,7 +12,9 @@ import {connect} from 'react-redux';
 import FileSaver from 'file-saver';
 import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
+import {v4 as uuidv4} from 'uuid';
 
+import {acquireEditLock, editDatasetChanged, releaseEditLock} from '../actions/editing';
 import {LayerRole, addLayerFeatures, removeLayer, refreshLayer} from '../actions/layers';
 import {zoomToExtent, zoomToPoint} from '../actions/map';
 import {setCurrentTask, setCurrentTaskBlocked} from '../actions/task';
@@ -24,6 +26,7 @@ import NumberInput from '../components/widgets/NumberInput';
 import ReCaptchaWidget from '../components/widgets/ReCaptchaWidget';
 import Spinner from '../components/widgets/Spinner';
 import TextInput, {TextInputInitContext} from '../components/widgets/TextInput';
+import {isEditLocked} from '../reducers/editing';
 import ConfigUtils from '../utils/ConfigUtils';
 import CoordinatesUtils from '../utils/CoordinatesUtils';
 import {FeatureCache, KeyValCache, parseExpression, getFeatureTemplate} from '../utils/EditingUtils';
@@ -35,13 +38,15 @@ import VectorLayerUtils from '../utils/VectorLayerUtils';
 
 import './style/AttributeTableWidget.css';
 
-
 class AttributeTableWidget extends React.Component {
     static propTypes = {
+        acquireEditLock: PropTypes.func,
         addLayerFeatures: PropTypes.func,
         /** Whether to allow adding records for datasets which have a geometry column. */
         allowAddForGeometryLayers: PropTypes.bool,
         editConfigs: PropTypes.object,
+        editDatasetChanged: PropTypes.func,
+        editingState: PropTypes.object,
         filter: PropTypes.object,
         /** Whether to hide the id (primary key) column. */
         hideIdColumn: PropTypes.bool,
@@ -55,6 +60,7 @@ class AttributeTableWidget extends React.Component {
         mapScales: PropTypes.array,
         readOnly: PropTypes.bool,
         refreshLayer: PropTypes.func,
+        releaseEditLock: PropTypes.func,
         removeLayer: PropTypes.func,
         setCurrentTask: PropTypes.func,
         setCurrentTaskBlocked: PropTypes.func,
@@ -82,6 +88,7 @@ class AttributeTableWidget extends React.Component {
     };
     static defaultState = {
         loading: false,
+        saving: false,
         selectedLayer: "",
         loadedLayer: "",
         curEditConfig: null,
@@ -117,6 +124,37 @@ class AttributeTableWidget extends React.Component {
         this.filterWarningShown = false;
         this.pendingTextEdits = new Set();
     }
+    lockOwner = uuidv4();
+    lockDataset = null;
+    pendingWrite = false;
+    unmounted = false;
+    loadedRevision = null;
+
+    datasetRevision = (dataset) => this.props.editingState.revisions[dataset] ?? 0;
+
+    canEditDataset = () => {
+        const dataset = this.state.curEditConfig?.editDataset;
+        return dataset && !this.pendingWrite && !this.state.loading && this.state.selectedLayer === this.state.loadedLayer &&
+            this.loadedRevision === this.datasetRevision(dataset) && !isEditLocked(this.props.editingState, dataset, this.lockOwner);
+    };
+
+    lockForEdit = () => {
+        const dataset = this.state.curEditConfig?.editDataset;
+        if (!this.canEditDataset() || !this.props.acquireEditLock(dataset, this.lockOwner, this.loadedRevision)) {
+            return false;
+        }
+        this.lockDataset = dataset;
+        return true;
+    };
+
+    unlock = () => {
+        if (this.lockDataset) {
+            const dataset = this.lockDataset;
+            this.lockDataset = null;
+            this.props.releaseEditLock(dataset, this.lockOwner);
+        }
+    };
+
     componentDidMount() {
         if (this.props.initialLayer) {
             this.reload(this.props.initialLayer, true);
@@ -128,10 +166,14 @@ class AttributeTableWidget extends React.Component {
                 this.attribTableContents.scrollTop = this.attribTableContents.scrollHeight;
             }
         }
-        // Reload conditions when limited to extent
-        if (this.state.limitToExtent && this.state.loadedLayer && (!prevState.limitToExtent || this.props.mapBbox !== prevProps.mapBbox)) {
+        const dataset = this.state.curEditConfig?.editDataset;
+        // A successful write invalidates the table even if the map extent did not change.
+        if (!this.lockDataset && this.state.loadedLayer && this.state.loadedLayer === this.state.selectedLayer &&
+                this.datasetRevision(dataset) !== (prevProps.editingState.revisions[dataset] ?? 0)) {
+            this.reload(this.state.loadedLayer, true);
+        } else if (!this.lockDataset && this.state.limitToExtent && this.state.loadedLayer && (!prevState.limitToExtent || this.props.mapBbox !== prevProps.mapBbox)) {
             this.reload(this.state.loadedLayer, true, {currentPage: 0});
-        } else if (!this.state.limitToExtent && prevState.limitToExtent) {
+        } else if (!this.lockDataset && !this.state.limitToExtent && prevState.limitToExtent) {
             this.reload(this.state.loadedLayer, true, {currentPage: 0});
         }
         // Highlight feature
@@ -143,6 +185,13 @@ class AttributeTableWidget extends React.Component {
         }
     }
     componentWillUnmount() {
+        this.unmounted = true;
+        if (this.state.changedFeatureIdx !== null || this.state.newFeature) {
+            this.props.setCurrentTaskBlocked(false);
+        }
+        if (!this.pendingWrite) {
+            this.unlock();
+        }
         this.props.removeLayer("__attributetablehighlight");
     }
     render() {
@@ -151,8 +200,9 @@ class AttributeTableWidget extends React.Component {
 
         const curEditConfig = this.state.curEditConfig;
         const editPermissions = curEditConfig?.permissions || {};
-        const readOnly = this.props.readOnly || editPermissions.updatable === false;
-        const loading = this.state.loading;
+        const canEditDataset = this.canEditDataset();
+        const readOnly = !canEditDataset || this.props.readOnly || editPermissions.updatable === false;
+        const loading = this.state.loading || this.state.saving;
         const editing = this.state.changedFeatureIdx !== null || this.state.newFeature !== null;
         const selectionEmpty = this.state.selectedFeatures.isEmpty();
         const showIdColumn = !this.props.showDisplayFieldOnly && !this.props.hideIdColumn;
@@ -271,7 +321,7 @@ class AttributeTableWidget extends React.Component {
                                     ) : null}
                                     {fields.map(field => (
                                         <td key={field.id}>
-                                            {this.renderField(this.state.newFeature, curEditConfig, mapPrefix, field, this.updateNewFeatureField, false)}
+                                            {this.renderField(this.state.newFeature, curEditConfig, mapPrefix, field, this.updateNewFeatureField, !canEditDataset)}
                                         </td>
                                     ))}
                                 </tr>
@@ -294,7 +344,7 @@ class AttributeTableWidget extends React.Component {
                     pages.push(this.state.currentPage - i + 1);
                 }
             }
-            const footbarDisabled = loading || editing;
+            const footbarDisabled = loading || editing || Boolean(this.lockDataset);
             const fieldConfig = this.state.curEditConfig.fields.find(field => field.id === this.state.filterField);
             let valueInput = null;
             if (fieldConfig?.constraints?.values || fieldConfig?.constraints?.keyvalrel) {
@@ -346,7 +396,7 @@ class AttributeTableWidget extends React.Component {
                     </div>
                     {this.props.showLimitToExtent ? (
                         <div>
-                            <label><input checked={this.state.limitToExtent} disabled={loading} onChange={(ev) => this.setState({limitToExtent: ev.target.checked})} type="checkbox" /> {LocaleUtils.tr("attribtable.limittoextent")}</label>
+                            <label><input checked={this.state.limitToExtent} disabled={loading || Boolean(this.lockDataset)} onChange={(ev) => this.setState({limitToExtent: ev.target.checked})} type="checkbox" /> {LocaleUtils.tr("attribtable.limittoextent")}</label>
                         </div>
                     ) : null}
                 </div>
@@ -363,7 +413,7 @@ class AttributeTableWidget extends React.Component {
             ConfigUtils.getPluginConfig("Editing")?.cfg?.omitReadOnlyDatasets && Object.values(curEditConfig?.permissions || {}).every(permission => permission === false)
         );
         const deleteButton = showDelButton ? (
-            <button className="button" disabled={layerChanged || editing || selectionEmpty} onClick={() => this.setState({confirmDelete: true})} title={LocaleUtils.tr("attribtable.deletefeatures")}>
+            <button className="button" disabled={!canEditDataset || layerChanged || editing || selectionEmpty} onClick={() => this.setState({confirmDelete: true})} title={LocaleUtils.tr("attribtable.deletefeatures")}>
                 <Icon icon="trash" />
             </button>
         ) : null;
@@ -390,18 +440,18 @@ class AttributeTableWidget extends React.Component {
             <div className="AttributeTable">
                 <div className="attribtable-toolbar">
                     {this.props.showLayerSelection ? (
-                        <select disabled={loading || editing} onChange={ev => this.setState({selectedLayer: ev.target.value})} value={this.state.selectedLayer || ""}>
+                        <select disabled={loading || editing || Boolean(this.lockDataset)} onChange={ev => this.setState({selectedLayer: ev.target.value})} value={this.state.selectedLayer || ""}>
                             <option disabled value="">{LocaleUtils.tr("common.selectlayer")}</option>
                             {editLayers.map(entry => (
                                 <option key={entry.value} value={entry.value}>{entry.title}</option>
                             ))}
                         </select>
                     ) : null}
-                    <button className="button" disabled={!this.state.selectedLayer || editing || loading} onClick={() => this.reload(this.state.selectedLayer, true)} title={LocaleUtils.tr("attribtable.reload")}>
+                    <button className="button" disabled={!this.state.selectedLayer || editing || loading || Boolean(this.lockDataset)} onClick={() => this.reload(this.state.selectedLayer, true)} title={LocaleUtils.tr("attribtable.reload")}>
                         <Icon icon="refresh" />
                     </button>
                     {showAddButton ? (
-                        <button className="button" disabled={nolayer || editing || loading || layerChanged} onClick={this.addFeature} title={LocaleUtils.tr("attribtable.addfeature")}>
+                        <button className="button" disabled={!canEditDataset || nolayer || editing || loading || layerChanged} onClick={this.addFeature} title={LocaleUtils.tr("attribtable.addfeature")}>
                             <Icon icon="plus" />
                         </button>
                     ) : null}
@@ -409,12 +459,12 @@ class AttributeTableWidget extends React.Component {
                         <Icon icon="search" />
                     </button>
                     {showEditButton ? (
-                        <button className="button" disabled={layerChanged || editing || this.state.selectedFeatures.size() !== 1} onClick={this.switchToFormEditMode} title={LocaleUtils.tr("attribtable.formeditmode")}>
+                        <button className="button" disabled={layerChanged || editing || this.state.selectedFeatures.size() !== 1 || Boolean(this.lockDataset)} onClick={this.switchToFormEditMode} title={LocaleUtils.tr("attribtable.formeditmode")}>
                             <Icon icon="editing" />
                         </button>
                     ) : null}
                     {this.state.confirmDelete ? (
-                        <button className="button button-accept" disabled={captchaPending} onClick={this.deleteSelectedFeatured}>
+                        <button className="button button-accept" disabled={captchaPending || !canEditDataset} onClick={this.deleteSelectedFeatured}>
                             <Icon icon="ok" />
                             <span>{LocaleUtils.tr("common.delete")}</span>
                         </button>
@@ -426,13 +476,13 @@ class AttributeTableWidget extends React.Component {
                         </button>
                     ) : null}
                     {editing ? (
-                        <button className="button button-accept" disabled={captchaPending} onClick={this.commit}>
+                        <button className="button button-accept" disabled={captchaPending || !canEditDataset} onClick={this.commit}>
                             <Icon icon="ok" />
                             <span>{LocaleUtils.tr("attribtable.commit")}</span>
                         </button>
                     ) : null}
                     {editing ? (
-                        <button className="button button-reject" onClick={this.discard}>
+                        <button className="button button-reject" disabled={this.pendingWrite} onClick={this.discard}>
                             <Icon icon="remove" />
                             <span>{LocaleUtils.tr("attribtable.discard")}</span>
                         </button>
@@ -507,7 +557,11 @@ class AttributeTableWidget extends React.Component {
                     value={value} />
             );
         } else if (field.type === "file") {
-            return (<EditUploadField constraints={constraints} dataset={editConfig.editDataset} disabled={disabled} fieldId={field.id} iface={this.props.iface} name={field.id} showThumbnails={false} updateField={updateField} updateFile={(fieldId, data) => {this.changedFiles[fieldId] = data; }} value={value} />);
+            return (<EditUploadField constraints={constraints} dataset={editConfig.editDataset} disabled={disabled} fieldId={field.id} iface={this.props.iface} name={field.id} showThumbnails={false} updateField={updateField} updateFile={(fieldId, data) => {
+                if (this.lockForEdit()) {
+                    this.changedFiles[fieldId] = data;
+                }
+            }} value={value} />);
         } else if (field.type === "text") {
             if ((feature.properties[field.id] ?? null) === null) {
                 value = ConfigUtils.getConfigProp("editTextNullValue") ?? "";
@@ -585,13 +639,24 @@ class AttributeTableWidget extends React.Component {
                     options.sortby = newState.sortField ? ((newState.sortField.dir < 0 ? "-" : "") + newState.sortField.field) : null;
                 }
                 newState.loading = true;
+                const revision = this.datasetRevision(editConfig.editDataset);
+                const request = {};
+                this.loadRequest = request;
                 this.props.iface.getFeatures(
                     editConfig, this.props.mapCrs, (result) => {
+                        if (this.unmounted || this.loadRequest !== request) {
+                            return;
+                        }
+                        if (revision !== this.datasetRevision(editConfig.editDataset)) {
+                            this.reload(selectedLayer, true);
+                            return;
+                        }
                         if (result) {
                             const featuresSlice = result.features || [];
                             const features = new Array(result.numberMatched ?? featuresSlice.length);
                             features.splice(options.offset ?? 0, featuresSlice.length, ...featuresSlice);
                             const sortedFilteredFeatures = clientSideFilterSort ? this.filteredSortedFeatures(features, newState) : features;
+                            this.loadedRevision = revision;
                             this.setState({
                                 loading: false,
                                 allFeatures: options.limit === undefined || result.numberMatched === undefined ? features : null,
@@ -683,6 +748,9 @@ class AttributeTableWidget extends React.Component {
             alert(LocaleUtils.tr("attribtable.geomnoadd"));
             return;
         }
+        if (!this.lockForEdit()) {
+            return;
+        }
         const featureSkel = {
             type: "Feature",
             geometry: null,
@@ -694,8 +762,13 @@ class AttributeTableWidget extends React.Component {
             }, {})
         };
         const mapPrefix = this.state.curEditConfig.editDataset.split(".")[0];
+        this.setState({loading: true});
         getFeatureTemplate(this.state.curEditConfig, featureSkel, this.props.iface, mapPrefix, this.props.mapCrs, feature => {
+            if (this.unmounted) {
+                return;
+            }
             this.setState({
+                loading: false,
                 newFeature: feature,
                 filterVal: ""
             });
@@ -703,52 +776,44 @@ class AttributeTableWidget extends React.Component {
         });
     };
     deleteSelectedFeatured = () => {
-        this.setState((state) => {
-            const features = this.currentPageFeatures(state).filter(feature => state.selectedFeatures.has(feature.id));
-            features.forEach(feature => {
-                this.props.iface.deleteFeature(state.curEditConfig, feature.id, (success) => {
-                    this.onFeatureDeleted(feature.id, success);
-                }, state.captchaResponse);
-            });
-            return {deleteTask: {
-                pending: features.map(feature => feature.id),
-                failed: [],
-                deleted: []
-            }};
-        });
-    };
-    onFeatureDeleted = (featureid, success) => {
-        let reload = false;
-        this.setState((state) => {
-            const newState = {
-                deleteTask: {
-                    ...state.deleteTask,
-                    pending: state.deleteTask.pending.filter(entry => entry !== featureid),
-                    failed: success ? state.deleteTask.failed : [...state.deleteTask.failed, featureid],
-                    deleted: !success ? state.deleteTask.deleted : [...state.deleteTask.deleted, featureid]
+        const {curEditConfig, selectedFeatures, captchaResponse} = this.state;
+        const features = this.currentPageFeatures(this.state).filter(feature => selectedFeatures.has(feature.id));
+        if (!features.length || !this.lockForEdit()) {
+            return;
+        }
+        this.pendingWrite = true;
+        this.setState({deleteTask: true});
+        let pending = features.length;
+        let deleted = 0;
+        features.forEach(feature => {
+            this.props.iface.deleteFeature(curEditConfig, feature.id, (success) => {
+                deleted += success ? 1 : 0;
+                if (--pending > 0) {
+                    return;
                 }
-            };
-            if (isEmpty(newState.deleteTask.pending)) {
-                if (!isEmpty(newState.deleteTask.failed)) {
-                    // eslint-disable-next-line
+                this.pendingWrite = false;
+                if (deleted) {
+                    this.props.editDatasetChanged(curEditConfig.editDataset, this.lockOwner);
+                    const mapPrefix = curEditConfig.editDataset.split(".")[0];
+                    this.props.refreshLayer(layer => layer.wms_name === mapPrefix);
+                }
+                this.unlock();
+                if (this.unmounted) {
+                    return;
+                }
+                if (deleted < features.length) {
+                    // eslint-disable-next-line no-alert
                     alert(LocaleUtils.tr("attribtable.deletefailed"));
                 }
-                // Compute new page taking into account number of deleted features
-                newState.currentPage = Math.max(0, state.currentPage - Math.floor(newState.deleteTask.deleted.length / state.pageSize));
-                newState.deleteTask = null;
-                newState.confirmDelete = false;
-                reload = true;
-            }
-            return newState;
-        }, () => {
-            if (reload) {
-                const mapPrefix = this.state.curEditConfig.editDataset.split(".")[0];
-                this.props.refreshLayer(layer => layer.wms_name === mapPrefix);
-                this.reload(this.state.loadedLayer, true);
-            }
+                const currentPage = Math.max(0, this.state.currentPage - Math.floor(deleted / this.state.pageSize));
+                this.reload(this.state.loadedLayer, true, {deleteTask: null, confirmDelete: false, currentPage});
+            }, captchaResponse);
         });
     };
     updateField = (featureidx, fieldid, value, emptynull) => {
+        if (!this.lockForEdit()) {
+            return;
+        }
         this.props.setCurrentTaskBlocked(true, LocaleUtils.tr("editing.unsavedchanged"));
         this.setState((state) => {
             value = value === "" && emptynull ? null : value;
@@ -760,20 +825,29 @@ class AttributeTableWidget extends React.Component {
         });
     };
     updateNewFeatureField = (fieldid, value, emptynull) => {
+        if (!this.lockForEdit()) {
+            return;
+        }
         this.setState(state => {
             value = value === "" && emptynull ? null : value;
             return {newFeature: {...state.newFeature, properties: {...state.newFeature.properties, [fieldid]: value}}};
         });
     };
     commit = () => {
-        const feature = this.state.newFeature ?? {
+        if ((this.state.changedFeatureIdx === null && !this.state.newFeature) || !this.lockForEdit()) {
+            return;
+        }
+        this.pendingWrite = true;
+        this.setState({saving: true});
+        const editedFeature = this.state.newFeature ?? {
             ...this.state.features[this.state.changedFeatureIdx],
             crs: {
                 type: "name",
                 properties: {name: CoordinatesUtils.toOgcUrnCrs(this.props.mapCrs)}
             }
         };
-        Object.keys(feature.properties || {}).forEach(name => {
+        const feature = {...editedFeature, properties: {...editedFeature.properties}};
+        Object.keys(feature.properties).forEach(name => {
             const fieldConfig = this.state.curEditConfig.fields?.find?.(f => f.id === name) ?? {};
             if (fieldConfig.expression) {
                 // Skip virtual fields
@@ -806,6 +880,16 @@ class AttributeTableWidget extends React.Component {
         }
     };
     featureCommited = (success, result) => {
+        this.pendingWrite = false;
+        if (success) {
+            this.props.editDatasetChanged(this.lockDataset, this.lockOwner);
+            this.unlock();
+        }
+        if (this.unmounted) {
+            this.unlock();
+            return;
+        }
+        this.setState({saving: false});
         if (!success) {
             // eslint-disable-next-line
             alert(result);
@@ -815,9 +899,14 @@ class AttributeTableWidget extends React.Component {
             this.props.refreshLayer(layer => layer.wms_name === mapPrefix);
             this.reload(this.state.loadedLayer, true, {changedFeatureIdx: null, originalFeatureProps: null, newFeature: null});
         }
-        this.props.setCurrentTaskBlocked(false);
+        if (success) {
+            this.props.setCurrentTaskBlocked(false);
+        }
     };
     discard = () => {
+        if (this.pendingWrite) {
+            return;
+        }
         this.changedFiles = {};
         this.setState((state) => {
             const newFeatures = [...state.features];
@@ -827,7 +916,7 @@ class AttributeTableWidget extends React.Component {
                 newFeatures[featureidx].properties = state.originalFeatureProps;
             }
             return {features: newFeatures, changedFeatureIdx: null, originalFeatureProps: null, newFeature: null};
-        });
+        }, this.unlock);
         this.props.setCurrentTaskBlocked(false);
     };
     highlightFeatures = () => {
@@ -983,12 +1072,16 @@ class AttributeTableWidget extends React.Component {
 
 export default connect((state) => ({
     editConfigs: state.layers.editConfigs,
+    editingState: state.editing,
     layers: state.layers.flat,
     filter: state.layers.filter,
     mapBbox: state.map.bbox,
     mapCrs: state.map.projection,
     mapScales: state.map.scales
 }), {
+    acquireEditLock: acquireEditLock,
+    editDatasetChanged: editDatasetChanged,
+    releaseEditLock: releaseEditLock,
     addLayerFeatures: addLayerFeatures,
     refreshLayer: refreshLayer,
     removeLayer: removeLayer,
