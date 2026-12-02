@@ -96,7 +96,7 @@ div.AppMenu.appmenu-compact div.appmenu-menu:focus-within {
 div.AppMenu.appmenu-icononly div.appmenu-menu {
     width: 3rem;
     right: 0;
-    min-height: 100%;
+    height: calc(var(--plugins-container-height) - var(--qwc-topbar-height) - var(--qwc-bottombar-height));
 }
 
 div.appmenu-menu-item {
