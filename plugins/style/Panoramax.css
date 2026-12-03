@@ -1,9 +1,12 @@
 div.panoramax-body {
     height: 100%;
+    width: 100%;
     position: relative;
     display: flex;
     flex-direction: column;
-    width: 100%;
+    overflow: hidden;
+    min-height: 0;
+    container-type: size;
 }
 
 div.panoramax-body .pnx-psv-tour-arrows {
@@ -20,4 +23,17 @@ div.panoramax-body .gvs-btn:focus {
     font-weight: bolder;
     padding: 10px;
     border-radius: 5px;
+}
+
+
+div.panoramax-body pnx-time-travel {
+    max-width: 90cqw;
+    max-height: 100cqh;
+    box-sizing: border-box;
+}
+
+div.panoramax-body pnx-widget-legend {
+    width: min(350px, calc(100cqw - 20px)) !important;
+    max-width: none !important;
+    box-sizing: border-box;
 }
