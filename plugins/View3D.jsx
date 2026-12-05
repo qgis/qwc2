@@ -129,7 +129,7 @@ class View3D extends React.Component {
         componentLoaded: false,
         windowDetached: false,
         viewsLocked: false,
-        storedState: null,
+        startupConfig: null,
         enabledState: this.EnabledState.DISABLED,
         fpAzimuth: null
     };
@@ -171,22 +171,22 @@ class View3D extends React.Component {
         this.store = createStore({display, bookmark, layers, localConfig, map, processNotifications, theme, task, windows});
 
         // Set stored state
-        const storedState = {
-            ...props.startupState.map3d?.state
+        const startupConfig = {
+            ...props.startupState.map3d
         };
         if (props.startupParams.v3d) {
             const values = props.startupParams.v3d.split(",").map(parseFloat).filter(x => !isNaN(x));
             if (values.length >= 6) {
-                storedState.camera = [values[0], values[1], values[2]];
-                storedState.target = [values[3], values[4], values[5]];
-                storedState.personHeight = values[6] ?? 0;
+                startupConfig.camera = [values[0], values[1], values[2]];
+                startupConfig.target = [values[3], values[4], values[5]];
+                startupConfig.personHeight = values[6] ?? 0;
             }
         }
         if (props.startupParams.bl3d !== undefined) {
-            storedState.baseLayer = props.startupParams.bl3d;
+            startupConfig.baseLayer = props.startupParams.bl3d;
         }
 
-        this.state.storedState = storedState;
+        this.state.startupConfig = startupConfig;
     }
     componentDidMount() {
         if (this.props.startupParams.v === "3d") {
@@ -232,7 +232,7 @@ class View3D extends React.Component {
         } else if (this.state.enabledState === this.EnabledState.DISABLING && prevState.enabledState !== this.EnabledState.DISABLING) {
             if (this.map3dComponentRef) {
                 this.map3dComponentRef.store3dState().then(result => {
-                    this.setState({storedState: result.state, enabledState: this.EnabledState.DISABLED}, () => {
+                    this.setState({startupConfig: result.state, enabledState: this.EnabledState.DISABLED}, () => {
                         if (this.pendingViewState !== null) {
                             this.setState({enabledState: this.pendingViewState});
                         }
@@ -268,7 +268,9 @@ class View3D extends React.Component {
         }
         // Clear stored state when switching away from a theme
         if (prevProps.theme.current && this.props.theme.current !== prevProps.theme.current) {
-            this.setState({storedState: null});
+            this.setState({startupConfig: this.props.theme.current.map3d?.initialView});
+        } else if (!prevProps.theme.current && this.props.theme.current && isEmpty(this.state.startupConfig)) {
+            this.setState({startupConfig: this.props.theme.current.map3d?.initialView});
         }
     }
     syncParentStore(prevProps, force = false) {
@@ -354,10 +356,10 @@ class View3D extends React.Component {
                                     innerRef={this.setRef}
                                     mouseButtons={this.props.mouseButtons}
                                     onCameraChanged={this.onCameraChanged}
-                                    onMapInitialized={this.setupMap}
                                     pluginOptions={this.props.pluginOptions}
                                     plugins3d={this.props.plugins3d}
                                     searchProviders={this.props.searchProviders}
+                                    startupConfig={this.state.startupConfig}
                                     theme={this.props.theme} />
                                 {
                                     this.state.enabledState === this.EnabledState.DISABLING ? (
@@ -433,17 +435,6 @@ class View3D extends React.Component {
     };
     setLockViews = () => {
         this.setState(state => ({viewsLocked: !state.viewsLocked, fpAzimuth: null}));
-    };
-    setupMap = () => {
-        if (this.map3dComponentRef) {
-            if (!isEmpty(this.state.storedState)) {
-                this.map3dComponentRef.restore3dState(this.state.storedState);
-            } else if (this.props.theme.current.map3d.initialView) {
-                this.map3dComponentRef.restore3dState(this.props.theme.current.map3d.initialView);
-            } else {
-                this.sync2DExtent();
-            }
-        }
     };
     redrawScene = (ev) => {
         if (this.map3dComponentRef) {

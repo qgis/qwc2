@@ -100,12 +100,13 @@ class Map3D extends React.Component {
         forceAllowInspector: PropTypes.bool,
         innerRef: PropTypes.func,
         layers: PropTypes.array,
+        mapBbox: PropTypes.object,
         mouseButtons: PropTypes.object,
         onCameraChanged: PropTypes.func,
-        onMapInitialized: PropTypes.func,
         pluginOptions: PropTypes.object,
         plugins3d: PropTypes.object,
         setCurrentTask: PropTypes.func,
+        startupConfig: PropTypes.object,
         theme: PropTypes.object,
         themes: PropTypes.object
     };
@@ -312,15 +313,7 @@ class Map3D extends React.Component {
             // Nothing changed
             return;
         }
-        if (visibility !== !!(this.map.backgroundOpacity)) {
-            const dtm = this.getLayer("__dtm");
-            if (dtm) {
-                dtm.visible = visibility;
-            }
-            this.map.receiveShadow = visibility;
-            this.map.backgroundOpacity = visibility ? 1 : 0;
-            this.instance.notifyChange(this.map);
-        }
+        this.setMapVisibility(visibility);
         this.setState(state => ({
             sceneContext: {
                 ...state.sceneContext,
@@ -337,6 +330,17 @@ class Map3D extends React.Component {
                 baseLayerOpacity: opacity
             }
         }));
+    };
+    setMapVisibility = (visibility) => {
+        if (visibility !== !!(this.map.backgroundOpacity)) {
+            const dtm = this.getLayer("__dtm");
+            if (dtm) {
+                dtm.visible = visibility;
+            }
+            this.map.receiveShadow = visibility;
+            this.map.backgroundOpacity = visibility ? 1 : 0;
+            this.instance.notifyChange(this.map);
+        }
     };
     collectColorLayers = (prevColorLayers, prevLayers, force = false) => {
         const prevLayerMap = prevLayers.reduce((res, layer) => ({...res, [layer.id]: layer}), {});
@@ -745,7 +749,7 @@ class Map3D extends React.Component {
                     c.receiveShadow = options.shadows;
                 }
             });
-            // Appy also on the object itself, necessary for Tiles3D, where traverse does not update the entity itself
+            // Apply also on the object itself, necessary for Tiles3D, where traverse does not update the entity itself
             object.castShadow = options.shadows;
             object.receiveShadow = options.shadows;
             changed = true;
@@ -1016,6 +1020,7 @@ class Map3D extends React.Component {
                 }));
             });
         }
+        let baseLayerOpacity = 255;
 
         // Collect color layers
         const colorLayers = this.collectColorLayers([], []);
@@ -1041,6 +1046,7 @@ class Map3D extends React.Component {
                 if (entry.type === "group") {
                     const groupId = uuidv4();
                     objectTree[groupId] = {
+                        groupId: groupId,
                         parent: parentId,
                         title: entry.title,
                         visibility: entry.visibility ?? true,
@@ -1104,6 +1110,58 @@ class Map3D extends React.Component {
         };
         objectTree.null.children = buildObjectTree(objects, null);
 
+        // Restore object tree from startup config
+        if (this.props.startupConfig) {
+            (this.props.startupConfig.objects || []).forEach(item => {
+                objectTree[item.id] = item.options;
+            });
+            // Load objects referenced in startup config
+            (this.props.startupConfig.objects || []).forEach(item => {
+                if (item.data) {
+                    // Don't use importObject3D as we don't need to transform from Y-up to Z-up
+                    const loader = new GLTFLoader();
+                    loader.parse(item.data, ConfigUtils.getAssetsPath(), (gltf) => {
+                        gltf.scene.traverse(c => {
+                            if (c.isMesh) {
+                                c.castShadow = item.options.shadows ?? true;
+                                c.receiveShadow = item.options.shadows ?? true;
+                            }
+                            updateObjectLabel(c, this.state.sceneContext);
+                        });
+                        this.addSceneObject(item.id, gltf.scene, false, item.options);
+                        this.applySceneObjectState(item.id, item.options, {}, objectTree);
+                    });
+
+                } else if (item.tileset) {
+                    this.importTiles3D(item.tileset.url, item.id, false, item.options, false, new Matrix4().fromArray(item.tileset.matrix), item.tileset.label);
+                    this.applySceneObjectState(item.id, item.options, {}, objectTree);
+                } else if (item.options.objectId) {
+                    this.applySceneObjectState(item.id, item.options, {}, objectTree);
+                }
+            });
+
+            // Restore color layers from startup config
+            (this.props.startupConfig.colorLayers || []).forEach(item => {
+                colorLayers[item.id] = item.options;
+            });
+
+            // Restore baselayer from startup config
+            // NOTE: baseLayer = "" is a valid config
+            if ((this.props.startupConfig.baseLayer ?? null) !== null) {
+                let bl3d = this.props.startupConfig.baseLayer;
+                let m = null;
+                if (bl3d && (m = bl3d.match(/\[(\d+)\]$/))) {
+                    baseLayerOpacity = Math.round(255 - parseFloat(m[1]) / 100 * 255);
+                    bl3d = bl3d.slice(0, m.index);
+                }
+                const visibility = bl3d !== "null";
+                this.setMapVisibility(visibility);
+                baseLayers.forEach(entry => {
+                    entry.visibility = entry.name === bl3d ? visibility : false;
+                });
+            }
+        }
+
         this.setState(state => ({
             sceneContext: {
                 ...state.sceneContext,
@@ -1113,6 +1171,7 @@ class Map3D extends React.Component {
                 dtmUrl: demUrl,
                 dtmCrs: demCrs,
                 baseLayers: baseLayers,
+                baseLayerOpacity: baseLayerOpacity,
                 colorLayers: colorLayers,
                 objectTree: objectTree
             },
@@ -1229,12 +1288,19 @@ class Map3D extends React.Component {
         }
     };
     setupControls = (instance) => {
+        if (instance) {
+            if (this.props.startupConfig) {
+                instance.restoreView(this.props.startupConfig);
+            } else {
+                instance.setViewToExtent(this.props.mapBbox.bounds, this.props.mapBbox.rotation);
+            }
+        }
         this.setState(state => ({sceneContext: {
             ...state.sceneContext,
             setViewToExtent: instance?.setViewToExtent,
             restoreView: instance?.restoreView
 
-        }}), this.props.onMapInitialized);
+        }}));
     };
     getTerrainHeightFromDTM = (scenePos) => {
         let returnArray = true;
@@ -1352,7 +1418,7 @@ class Map3D extends React.Component {
                     const tileset = {matrix: container.matrix.elements, label: container.userData.label, url: object.tiles.rootURL};
                     resolve({id: entry.objectId, options: entry, tileset: tileset});
                 } else {
-                    resolve({id: entry.objectId, options: entry});
+                    resolve({id: entry.objectId ?? entry.groupId ?? null, options: entry});
                 }
             });
         }).filter(Boolean);
@@ -1361,7 +1427,8 @@ class Map3D extends React.Component {
                 const camera = this.state.sceneContext.scene.view.camera.position;
                 const target = this.state.sceneContext.scene.view.controls.target;
                 const layers = Object.entries(this.state.sceneContext.colorLayers).map(([layerId, options]) => ({
-                    id: layerId, options: {
+                    id: layerId,
+                    options: {
                         visibility: options.visibility,
                         opacity: options.opacity,
                         extrusionHeight: options.extrusionHeight,
@@ -1381,54 +1448,13 @@ class Map3D extends React.Component {
             });
         });
     };
-    restore3dState = (data) => {
-        if (isEmpty(data)) {
-            return;
-        }
-        (data.objects || []).forEach(item => {
-            if (item.data) {
-                // Don't use importObject3D as we don't need to transform from Y-up to Z-up
-                const loader = new GLTFLoader();
-                loader.parse(item.data, ConfigUtils.getAssetsPath(), (gltf) => {
-                    gltf.scene.traverse(c => {
-                        if (c.isMesh) {
-                            c.castShadow = item.options.shadows ?? true;
-                            c.receiveShadow = item.options.shadows ?? true;
-                        }
-                        updateObjectLabel(c, this.state.sceneContext);
-                    });
-                    this.addSceneObject(item.id, gltf.scene, true, item.options);
-                });
-            } else if (item.tileset) {
-                this.importTiles3D(item.tileset.url, item.id, true, item.options, false, new Matrix4().fromArray(item.tileset.matrix), item.tileset.label);
-            } else if (item.id in this.state.sceneContext.objectTree) {
-                this.state.sceneContext.updateSceneObject(item.id, item.options);
-            }
-        });
-        (data.colorLayers || []).forEach(item => {
-            if (item.id in this.state.sceneContext.colorLayers) {
-                this.state.sceneContext.updateColorLayer(item.id, item.options);
-            }
-        });
-        this.state.sceneContext.restoreView(data);
-        if ((data.baseLayer ?? null) !== null) {
-            let bl3d = data.baseLayer ?? "";
-            let m = null;
-            if (bl3d && (m = bl3d.match(/\[(\d+)\]$/))) {
-                const bgOpacity = Math.round(255 - parseFloat(m[1]) / 100 * 255);
-                this.setBaseLayerOpacity(bgOpacity);
-                bl3d = bl3d.slice(0, m.index);
-            }
-            this.setBaseLayer({name: bl3d}, bl3d !== "null");
-        }
-        this.state.sceneContext.scene.notifyChange();
-    };
 }
 
 export default connect((state) => ({
     theme: state.theme.current,
     themes: state.theme.themes,
-    layers: state.layers.flat
+    layers: state.layers.flat,
+    mapBbox: state.map.bbox
 }), {
     setCurrentTask: setCurrentTask
 })(Map3D);
