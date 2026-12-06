@@ -188,6 +188,7 @@ class Map3D extends React.Component {
         this.objectMap = {};
         this.tilesetStyles = {};
         this.objectAddedListeners = [];
+        this.stateSerializers = {};
         this.state.sceneContext.eventDispatcher = new EventDispatcher();
         this.state.sceneContext.addLayer = this.addLayer;
         this.state.sceneContext.getLayer = this.getLayer;
@@ -866,7 +867,7 @@ class Map3D extends React.Component {
                         <ViewSwitcher position={1} />
                         {Object.entries(this.props.plugins3d).map(([name, Component]) => (
                             <Suspense key={name}>
-                                <Component sceneContext={this.state.sceneContext} {...this.props.pluginOptions[name]} />
+                                <Component registerStateSerializer={this.registerStateSerializer} sceneContext={this.state.sceneContext} startupConfig={this.props.startupConfig} {...this.props.pluginOptions[name]} />
                             </Suspense>
                         ))}
                         {this.renderBaseLayer()}
@@ -1404,6 +1405,9 @@ class Map3D extends React.Component {
     setViewToExtent = (bounds, rotation) => {
         this.state.sceneContext.setViewToExtent(bounds, rotation);
     };
+    registerStateSerializer = (name, serializeFunc) => {
+        this.stateSerializers[name] = serializeFunc;
+    };
     store3dState = () => {
         const promises = Object.values(this.state.sceneContext.objectTree).map(entry => {
             return new Promise(resolve => {
@@ -1442,7 +1446,8 @@ class Map3D extends React.Component {
                         baseLayer: this.state.sceneContext.baseLayers.find(layer => layer.visibility === true)?.name || "",
                         personHeight: this.state.sceneContext.scene.view.controls.personHeight ?? 0,
                         camera: [camera.x, camera.y, camera.z],
-                        target: [target.x, target.y, target.z]
+                        target: [target.x, target.y, target.z],
+                        ...Object.entries(this.stateSerializers).reduce((res, [name, func]) => ({...res, [name]: func()}), {})
                     }
                 });
             });
