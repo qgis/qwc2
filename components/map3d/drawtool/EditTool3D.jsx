@@ -222,7 +222,7 @@ export default class EditTool3D extends React.Component {
                             <ColorButton alpha={false} color={this.props.color} onColorChanged={this.props.colorChanged} />
                         </div>
                     )}
-                    <div className="redlining-control">
+                    <div className="redlining-control-fill">
                         <ButtonBar active={this.state.mode} buttons={editButtons} onClick={mode => this.setState({mode})} />
                     </div>
                     <div className="redlining-control">
