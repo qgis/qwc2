@@ -64,7 +64,7 @@ export default class AutoEditForm extends React.Component {
                 );
             }
         } else if (constraints.values || constraints.keyvalrel) {
-            const [mapPrefix, keyvalrel] = constraints.keyvalrel.split('.', 2);
+            const [mapPrefix, keyvalrel] = (constraints.keyvalrel || "").split('.', 2);
             input = (
                 <EditComboField
                     editIface={this.props.iface} fieldId={field.id}
