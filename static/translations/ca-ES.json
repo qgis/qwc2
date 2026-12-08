@@ -956,14 +956,18 @@
     "view3d": {
       "storingstate": "Desant l'estat 3D..."
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

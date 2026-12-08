@@ -10,21 +10,25 @@ table.viewshed3d-optionstable td > select {
     width: 100%
 }
 
-div.viewshed3d-posinputs {
+table.viewshed3d-optionstable td > div.viewshed3d-controlgroup {
     display: flex;
+    align-items: center;
 }
 
-div.viewshed3d-posinputs > div:nth-child(1) {
-    border: 2px solid #fe2a3b;
+table.viewshed3d-optionstable td > div.viewshed3d-controlgroup > span {
+    flex: 0 0 1.25em;
+    text-align: center;
+}
+
+table.viewshed3d-optionstable td > div.viewshed3d-controlgroup > span.icon {
+    flex: 1 1 auto;
+    justify-content: center;
+}
+
+table.viewshed3d-optionstable td > div.viewshed3d-controlgroup > div.number-input {
     flex: 1 1 auto;
 }
 
-div.viewshed3d-posinputs > div:nth-child(2) {
-    border: 2px solid #07fe60;
-    flex: 1 1 auto;
-}
-
-div.viewshed3d-posinputs > div:nth-child(3) {
-    border: 2px solid #170eed;
-    flex: 1 1 auto;
+table.viewshed3d-optionstable td > button.button {
+    width: 100%;
 }

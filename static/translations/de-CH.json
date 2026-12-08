@@ -956,14 +956,18 @@
     "view3d": {
       "storingstate": "3D Ansicht wird gespeichert..."
     },
-    "viewshed": {
-      "cubemap": "360° Sichtbereich"
-    },
     "viewshed3d": {
+      "bias": "Bias",
+      "coloring": "Einfärbung",
+      "frustum": "Kegel",
+      "includeterrain": "Gelände",
       "maxDistance": "Maximale Distanz",
       "observerpos": "Beobachterposition",
       "occludedcolor": "Nicht sichtbar",
+      "omnidirectional": "Omnidirektional",
+      "setfromcamera": "Kameraposition",
       "showgizmo": "Steuerelement anzeigen",
+      "terrainres": "Terrainauflösung",
       "visiblecolor": "Sichtbar"
     },
     "visibilitypreset": {
