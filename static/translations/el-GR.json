@@ -956,14 +956,18 @@
     "view3d": {
       "storingstate": "Αποθήκευση κατάστασης 3D..."
     },
-    "viewshed": {
-      "cubemap": "Οπτικό πεδίο 360°"
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "Μέγιστη απόσταση",
       "observerpos": "Θέση παρατηρητή",
       "occludedcolor": "Χρώμα αποκρυπτόμενης περιοχής",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "Εμφάνιση οδηγού",
+      "terrainres": "",
       "visiblecolor": "Χρώμα ορατής περιοχής"
     },
     "visibilitypreset": {
