@@ -322,7 +322,7 @@ Remove identify exporter
 
 * `name`: The identifier
 
-**addExternalLayer(resource,optionsOrBeforeLayerName,sublayers)**
+**addExternalLayer(resource,options)**
 
 Convenience method for adding an external layer.
 

@@ -606,13 +606,14 @@ class API extends React.Component {
      *     * `afterLayerName`: Insert the new layer after the layer with the specified name. If `null` or the layer does not exist, the layer is inserted on top.
      *     * `sublayers`: Whether to import the sublayer structure (`true`) or just a flat layer (`false`).
      */
-    addExternalLayer = (resource, optionsOrBeforeLayerName = null, sublayers = true) => {
-        let options = {};
-        if (typeof optionsOrBeforeLayerName !== 'object') {
-            options.beforeLayerName = optionsOrBeforeLayerName;
-        } else {
-            options = optionsOrBeforeLayerName;
-            sublayers = options?.sublayers;
+    addExternalLayer = (resource, options, ...args_) => {
+        options = options ?? {};
+        // Backwards compatibility
+        if (typeof options === 'string') {
+            options = {
+                beforeLayerName: options,
+                sublayers: args_[0] ?? false
+            };
         }
         const params = LayerUtils.splitLayerUrlParam(resource);
         this.props.addLayer({
@@ -625,7 +626,7 @@ class API extends React.Component {
         this.props.setLayerLoading(params.id, true);
         ServiceLayerUtils.findLayers(params.type, params.url, [params], this.props.mapCrs, (id, layer) => {
             if (layer) {
-                if (sublayers === false) {
+                if (options.sublayers === false) {
                     layer.sublayers = null;
                 }
                 this.props.setLayerLoading(params.id, false);
@@ -658,7 +659,8 @@ class API extends React.Component {
      *     * `snapping`: Whether snapping is available while drawing (default: `false`).
      *     * `snappingActive`: Whether snapping is initially active (default: `false`)
      */
-    drawGeometry = (geomType, message, callback, options = {}) => {
+    drawGeometry = (geomType, message, callback, options) => {
+        options = options ?? {};
         this.props.setCurrentTask("ScratchDrawing", null, null, {
             callback: callback,
             geomType: geomType,
