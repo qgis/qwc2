@@ -34,9 +34,11 @@ export default class MapLight3D extends React.Component {
         defaultDay: PropTypes.number,
         /** Default viewer time (00:00-23:59) */
         defaultTime: PropTypes.string,
+        registerStateSerializer: PropTypes.func,
         sceneContext: PropTypes.object,
         /** Show advanced controls */
-        showAdvanced: PropTypes.bool
+        showAdvanced: PropTypes.bool,
+        startupConfig: PropTypes.object
     };
     static defaultProps = {
         defaultDay: 182,
@@ -72,10 +74,18 @@ export default class MapLight3D extends React.Component {
     };
     constructor(props) {
         super(props);
-        this.state.lightParams.day = props.defaultDay;
-        const parts = props.defaultTime.split(":").slice(0, 2).map(Number);
-        this.state.lightParams.time = parts[0] * 60 + parts[1];
+        if (this.props.startupConfig?.MapLight3D) {
+            this.state.lightParams = this.props.startupConfig.MapLight3D;
+        } else {
+            this.state.lightParams.day = props.defaultDay;
+            const parts = props.defaultTime.split(":").slice(0, 2).map(Number);
+            this.state.lightParams.time = parts[0] * 60 + parts[1];
+        }
+        this.props.registerStateSerializer("MapLight3D", this.serializeState);
     }
+    serializeState = () => {
+        return this.state.lightParams;
+    };
     componentDidMount() {
         this.animationInterval = null;
         this.componentDidUpdate({});

@@ -706,7 +706,7 @@ class AttributeForm extends React.Component {
         }
         return new Blob([ia], {type: mimeString});
     };
-    startChildEdit = (action, layer, featureId, updateField) => {
+    startChildEdit = (action, layer, featureId, updateField, feature = null, allowDelete = false) => {
         const editConfig = this.props.editConfigs[this.props.editContext.mapPrefix][layer];
         if (!editConfig) {
             // eslint-disable-next-line
@@ -717,16 +717,18 @@ class AttributeForm extends React.Component {
                 editConfig: editConfig,
                 editContextId: uuidv4(),
                 featureId: featureId,
+                feature: feature,
                 updateField: updateField,
                 finishCallback: this.finishChildEdit,
-                hideDelete: true
+                hideDelete: !allowDelete
             };
             this.setState({childEdit: childEdit});
         }
     };
     finishChildEdit = (feature) => {
         this.props.clearEditContext(this.state.childEdit.editContextId, this.props.editContext.id);
-        if (feature) {
+        // Note: undefined as special value when feature is deleted
+        if (feature || feature === undefined) {
             this.state.childEdit.updateField(feature);
         }
         this.setState({childEdit: null});

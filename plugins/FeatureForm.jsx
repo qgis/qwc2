@@ -119,7 +119,7 @@ class FeatureForm extends React.Component {
                 this.queryFeatures(clickPoint);
             }
         }
-        if (isEmpty(this.state.pendingRequests) && !isEmpty(prevState.pendingRequests && !isEmpty(this.state.pickedFeatures))) {
+        if (isEmpty(this.state.pendingRequests) && !isEmpty(prevState.pendingRequests) && !isEmpty(this.state.pickedFeatures)) {
             // Select first result
             this.setSelectedFeature(Object.keys(this.state.pickedFeatures)[0]);
         }
@@ -220,7 +220,7 @@ class FeatureForm extends React.Component {
     };
     resultTitle = (feature, displayField, layer, sublayer) => {
         const layerTitle = layer.translations?.layertree?.[sublayer.name] ?? sublayer?.title;
-        const featureName = feature.properties[displayField] ?? LocaleUtils.tr("featureform.feature") + " " + feature.id;
+        const featureName = feature.properties?.[displayField] ?? LocaleUtils.tr("featureform.feature") + " " + feature.id;
         return layerTitle + ": " + featureName;
     };
     render() {

@@ -153,7 +153,8 @@ class LinkFeatureForm extends React.Component {
                     ) : (
                         <AttributeForm
                             editContext={editContext} hideDelete={this.props.hideDelete}
-                            iface={this.props.iface} nested onCommit={this.onCommit} onDiscard={this.onDiscard}
+                            iface={this.props.iface} nested onCommit={this.onCommit}
+                            onDelete={this.onDelete} onDiscard={this.onDiscard}
                             readOnly={this.props.readOnly} translations={this.props.translations}
                         />
                     )}
@@ -214,6 +215,10 @@ class LinkFeatureForm extends React.Component {
     onCommit = (result) => {
         this.props.finished(result);
         return true;
+    };
+    onDelete = () => {
+        this.props.finished(undefined);
+        return false;
     };
     onDiscard = () => {
         this.props.finished(null);
