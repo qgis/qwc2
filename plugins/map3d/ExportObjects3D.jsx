@@ -7,7 +7,6 @@
  */
 
 import React from 'react';
-import {connect} from 'react-redux';
 
 import ColorLayer from '@giro3d/giro3d/core/layer/ColorLayer';
 import DrawTool, { conditions } from '@giro3d/giro3d/interactions/DrawTool';
@@ -19,7 +18,6 @@ import PropTypes from 'prop-types';
 import {Box3, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Scene, Vector3} from 'three';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 
-import {setCurrentTask} from '../../actions/task';
 import {TileMeshHelper} from '../../components/map3d/utils/MiscUtils3D';
 import SideBar from '../../components/SideBar';
 import Button from '../../components/widgets/Button';
@@ -33,10 +31,9 @@ import VectorLayerUtils from '../../utils/VectorLayerUtils';
 /**
  * Export objects from the 3D map.
  */
-class ExportObjects3D extends React.Component {
+export default class ExportObjects3D extends React.Component {
     static propTypes = {
-        sceneContext: PropTypes.object,
-        setCurrentTask: PropTypes.func
+        sceneContext: PropTypes.object
     };
     state = {
         selectedFormat: "model/gltf+json",
@@ -413,9 +410,3 @@ class ExportObjects3D extends React.Component {
         return false;
     };
 }
-
-export default connect((state) => ({
-    theme: state.theme.current
-}), {
-    setCurrentTask: setCurrentTask
-})(ExportObjects3D);
