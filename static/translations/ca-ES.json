@@ -170,6 +170,7 @@
       "star": "",
       "sync2dview": "Sincronitzar amb la vista 2D",
       "text": "Text",
+      "toggleall": "Alternar tot",
       "triangle": "",
       "true": "",
       "wait": "Espereu si us plau...",
@@ -180,8 +181,7 @@
       "clipplane": "Pla de retall",
       "compare_objects": "Comparar objectes",
       "info_message": "Comparació d'objectes activa",
-      "modify": "Modificar",
-      "toggleall": "Alternar tot"
+      "modify": "Modificar"
     },
     "cookiepopup": {
       "accept": "Acceptar",

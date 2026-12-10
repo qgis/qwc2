@@ -170,6 +170,7 @@
       "star": "Stella",
       "sync2dview": "Sincronizza con visuale 2D",
       "text": "Testo",
+      "toggleall": "Attiva/disattiva tutti",
       "triangle": "Triangolo",
       "true": "Vero",
       "wait": "Attendere...",
@@ -180,8 +181,7 @@
       "clipplane": "Piano di taglio",
       "compare_objects": "Confronta oggetti",
       "info_message": "Il confronto tra oggetti è attivo",
-      "modify": "Modifica",
-      "toggleall": "Tutti"
+      "modify": "Modifica"
     },
     "cookiepopup": {
       "accept": "Accetta",

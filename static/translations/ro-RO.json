@@ -170,6 +170,7 @@
       "star": "",
       "sync2dview": "Sincronizează cu vederea 2D",
       "text": "Text",
+      "toggleall": "Comută toate",
       "triangle": "",
       "true": "adevărat",
       "wait": "Te rog așteaptă...",
@@ -180,8 +181,7 @@
       "clipplane": "Plan de decupare",
       "compare_objects": "Compară obiecte",
       "info_message": "Compararea obiectelor este activă",
-      "modify": "Modifică",
-      "toggleall": "Comută toate"
+      "modify": "Modifică"
     },
     "cookiepopup": {
       "accept": "Acceptă",

@@ -170,6 +170,7 @@
       "star": "Stern",
       "sync2dview": "Mit 2D Ansicht synchronisieren",
       "text": "Text",
+      "toggleall": "Alle umschalten",
       "triangle": "Dreieck",
       "true": "Ja",
       "wait": "Bitte warten...",
@@ -180,8 +181,7 @@
       "clipplane": "Schnittebene",
       "compare_objects": "Objekte vergleichen",
       "info_message": "Objektvergleich ist aktiv",
-      "modify": "Ändern",
-      "toggleall": "Alle"
+      "modify": "Ändern"
     },
     "cookiepopup": {
       "accept": "Akzeptieren",

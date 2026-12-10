@@ -170,6 +170,7 @@
       "star": "",
       "sync2dview": "",
       "text": "Text",
+      "toggleall": "",
       "triangle": "",
       "true": "",
       "wait": "",
@@ -180,8 +181,7 @@
       "clipplane": "",
       "compare_objects": "",
       "info_message": "",
-      "modify": "",
-      "toggleall": ""
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "",

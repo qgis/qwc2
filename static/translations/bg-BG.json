@@ -170,6 +170,7 @@
       "star": "",
       "sync2dview": "Синхронизиране на изгледа",
       "text": "Текст",
+      "toggleall": "",
       "triangle": "",
       "true": "",
       "wait": "Моля, изчакайте...",
@@ -180,8 +181,7 @@
       "clipplane": "Плоскост на изрязване",
       "compare_objects": "Сравняване на обекти",
       "info_message": "",
-      "modify": "",
-      "toggleall": "Превключване на всички"
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "Приемане на",

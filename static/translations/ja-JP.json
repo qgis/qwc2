@@ -170,6 +170,7 @@
       "star": "",
       "sync2dview": "2D ビューと同期",
       "text": "テキスト",
+      "toggleall": "全てトグル",
       "triangle": "",
       "true": "",
       "wait": "しばらくお待ちください...",
@@ -180,8 +181,7 @@
       "clipplane": "クリッピング平面",
       "compare_objects": "オブジェクトを比較",
       "info_message": "",
-      "modify": "",
-      "toggleall": "全てトグル"
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "許容する",

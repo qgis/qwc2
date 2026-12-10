@@ -170,6 +170,7 @@
       "star": "Gwiazda",
       "sync2dview": "Synchronizuj z widokiem 2D",
       "text": "Tekst",
+      "toggleall": "Przełącz wszystko",
       "triangle": "Trójkąt",
       "true": "prawda",
       "wait": "Proszę czekać...",
@@ -180,8 +181,7 @@
       "clipplane": "",
       "compare_objects": "Porównaj obiekty",
       "info_message": "Porównywanie obiektów jest aktywne",
-      "modify": "Modyfikuj",
-      "toggleall": "Przełącz wszystko"
+      "modify": "Modyfikuj"
     },
     "cookiepopup": {
       "accept": "Zaakceptuj",

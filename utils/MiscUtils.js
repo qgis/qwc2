@@ -352,6 +352,25 @@ export class ToggleSet {
         }
         return new ToggleSet(newset);
     };
+    set = (key, newState) => {
+        if (this._set.has(key)) {
+            if (newState) {
+                return this;
+            } else {
+                const newset = new Set(this._set);
+                newset.delete(key);
+                return new ToggleSet(newset);
+            }
+        } else {
+            if (!newState) {
+                return this;
+            } else {
+                const newset = new Set(this._set);
+                newset.add(key);
+                return new ToggleSet(newset);
+            }
+        }
+    };
     delete = (key) => {
         if (this._set.has(key)) {
             const newset = new Set(this._set);

@@ -170,6 +170,7 @@
       "star": "",
       "sync2dview": "Görünümü senkronize et",
       "text": "Metin",
+      "toggleall": "Tümünü aç-kapat",
       "triangle": "",
       "true": "",
       "wait": "Lütfen bekleyiniz...",
@@ -180,8 +181,7 @@
       "clipplane": "Kırpma düzlemi",
       "compare_objects": "Objeleri karşılaştır",
       "info_message": "",
-      "modify": "",
-      "toggleall": "Tümünü aç-kapat"
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "Kabul",

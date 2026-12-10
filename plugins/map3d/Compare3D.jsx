@@ -15,13 +15,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader';
 
 import {setCurrentTask} from '../../actions/task';
 import Icon from '../../components/Icon';
+import ObjectTree3D from '../../components/map3d/ObjectTree3D';
 import MessageBar from '../../components/MessageBar';
 import SideBar from '../../components/SideBar';
 import Button from '../../components/widgets/Button';
 import NumberInput from '../../components/widgets/NumberInput';
 import arrowModel from '../../resources/arrow.glb';
 import LocaleUtils from '../../utils/LocaleUtils';
-import withTooltip from '../../utils/Tooltip';
+import {ToggleSet} from '../../utils/MiscUtils';
 
 import './style/Compare3D.css';
 
@@ -42,7 +43,8 @@ class Compare3D extends React.Component {
     };
     state = {
         enabled: false,
-        clippedObjects: {},
+        leftClippedObjects: new ToggleSet(),
+        rightClippedObjects: new ToggleSet(),
         planeX: 0,
         planeY: 0,
         planeA: 0
@@ -94,11 +96,10 @@ class Compare3D extends React.Component {
             this.clearClippingPlane();
         }
         if (this.props.sceneContext.objectTree !== prevProps.sceneContext.objectTree) {
-            const objectTree = this.props.sceneContext.objectTree;
+            const availableObjects = [...Object.keys(this.props.sceneContext.objectTree), "__terrain"];
             this.setState(state => ({
-                clippedObjects: Object.fromEntries(
-                    Object.entries(state.clippedObjects).filter(([objectId, entry]) => objectId in objectTree)
-                )
+                leftClippedObjects: state.leftClippedObjects.filtered(objectId => objectId in availableObjects),
+                rightClippedObjects: state.rightClippedObjects.filtered(objectId => objectId in availableObjects)
             }));
         }
     }
@@ -110,32 +111,36 @@ class Compare3D extends React.Component {
         const rightPlane = new Plane();
         leftPlane.setFromNormalAndCoplanarPoint(normal, point);
         rightPlane.setFromNormalAndCoplanarPoint(normal.multiplyScalar(-1), point);
-        Object.entries(this.state.clippedObjects).forEach(([objectId, config]) => {
+        const availableObjects = [...Object.keys(this.props.sceneContext.objectTree), "__terrain"];
+        availableObjects.forEach(objectId => {
             const planes = [];
-            if (config.left) {
+            if (this.state.leftClippedObjects.has(objectId)) {
                 planes.push(leftPlane);
             }
-            if (config.right) {
+            if (this.state.rightClippedObjects.has(objectId)) {
                 planes.push(rightPlane);
             }
             if (objectId === "__terrain") {
                 this.props.sceneContext.map.clippingPlanes = planes;
             } else {
                 const object = this.props.sceneContext.getSceneObject(objectId);
-                object.clippingPlanes = planes;
-                object.traverse(child => {
-                    if (child.material) {
-                        child.material.clippingPlanes = planes;
-                        child.material.clipShadows = true;
-                    }
-                });
+                if (object) {
+                    object.clippingPlanes = planes;
+                    object.traverse(child => {
+                        if (child.material) {
+                            child.material.clippingPlanes = planes;
+                            child.material.clipShadows = true;
+                        }
+                    });
+                }
             }
         });
         this.props.sceneContext.scene.notifyChange();
         this.positionArrows(this.state.planeX, this.state.planeY, this.state.planeA);
     };
     clearClippingPlane = () => {
-        Object.keys(this.state.clippedObjects).forEach(objectId => {
+        const availableObjects = [...Object.keys(this.props.sceneContext.objectTree), "__terrain"];
+        availableObjects.forEach(objectId => {
             if (objectId === "__terrain") {
                 this.props.sceneContext.map.clippingPlanes = [];
             } else {
@@ -251,12 +256,6 @@ class Compare3D extends React.Component {
         ];
     }
     renderBody = () => {
-        const sceneContext = this.props.sceneContext;
-        const terrain = {type: "terrain", objectId: "__terrain", title: LocaleUtils.tr("map3d.terrain"), visibility: true};
-        const objects = [
-            terrain,
-            ...Object.values(sceneContext.objectTree).filter(entry => entry.objectId !== undefined)
-        ];
         return (
             <div className="compare3d-body" role="body">
                 <div className="compare3d-title" onClick={this.toggleCompare}>
@@ -264,32 +263,14 @@ class Compare3D extends React.Component {
                     <span>{LocaleUtils.tr("compare3d.compare_objects")}</span>
                 </div>
                 <div className="compare3d-objects">
-                    {["left", "right"].map(section => {
-                        const clipState = this.state.clippedObjects;
-                        let toggleAllIcon = "checked";
-                        let toggleAllValue = true;
-                        const toggleAllState = objects.reduce((res, entry) => res + clipState[entry.objectId]?.[section], 0);
-                        if (toggleAllState === objects.length) {
-                            toggleAllIcon = "unchecked";
-                            toggleAllValue = false;
-                        } else if (toggleAllState > 0) {
-                            toggleAllIcon = "tristate";
-                        }
-                        return (
-                            <div className="compare3d-section" key={"compare-" + section}>
-                                <div
-                                    className="compare3d-item compare3d-item-toggleall"
-                                    onClick={this.state.enabled ? () => this.toggleAllObjects(section, objects, toggleAllValue) : null}
-                                    {...withTooltip(LocaleUtils.tr("compare3d.toggleall"))}
-                                >
-                                    <Icon className="compare3d-item-checkbox" disabled={!this.state.enabled} icon={toggleAllIcon} />
-                                    <span>{LocaleUtils.tr("compare3d.toggleall")}</span>
-                                </div>
-                                {this.renderTreeEntry(terrain, section)}
-                                {sceneContext.objectTree.null.children.map(child => this.renderTreeEntry(sceneContext.objectTree[child], section))}
-                            </div>
-                        );
-                    })}
+                    <ObjectTree3D
+                        defaultChecked disabled={!this.state.enabled} objectCheckState={this.state.leftClippedObjects}
+                        sceneContext={this.props.sceneContext} toggleObject={this.toggleLeftObject}
+                    />
+                    <ObjectTree3D
+                        defaultChecked disabled={!this.state.enabled} objectCheckState={this.state.rightClippedObjects}
+                        sceneContext={this.props.sceneContext} toggleObject={this.toggleRightObject}
+                    />
                 </div>
                 <div className="compare3d-title">{LocaleUtils.tr("compare3d.clipplane")}</div>
                 <table className="compare3d-planeconfig">
@@ -310,42 +291,6 @@ class Compare3D extends React.Component {
                 </table>
             </div>
         );
-    };
-    renderTreeEntry = (entry, section, path = []) => {
-        if (entry.children) {
-            const checkState = this.groupCheckState(section, entry);
-            const children = entry.children.map((child, idx) => (
-                this.renderTreeEntry(this.props.sceneContext.objectTree[child], section, [...path, idx])
-            )).filter(Boolean);
-            return children.length > 0 ? (
-                <div className="compare3d-group" key={path.join(":")}>
-                    <div
-                        className="compare3d-item" {...withTooltip(entry.title ?? entry.objectId)}
-                        onClick={this.state.enabled ? () => this.toggleGroup(section, entry, checkState === "checked") : null}
-                    >
-                        <Icon className="compare3d-item-checkbox" disabled={!this.state.enabled} icon={checkState} />
-                        <span>{entry.title}</span>
-                    </div>
-                    <div className="compare3d-group-children">
-                        {children}
-                    </div>
-                </div>
-            ) : null;
-        } else if (entry.visibility) {
-            return (
-                <div
-                    className="compare3d-item"
-                    key={entry.objectId}
-                    onClick={this.state.enabled ? () => this.toggleObject(section, entry.objectId) : null}
-                    {...withTooltip(entry.title ?? entry.objectId)}
-                >
-                    <Icon className="compare3d-item-checkbox" disabled={!this.state.enabled} icon={this.state.clippedObjects[entry.objectId]?.[section] ? "unchecked" : "checked"} />
-                    <span>{entry.title ?? entry.objectId}</span>
-                </div>
-            );
-        } else {
-            return null;
-        }
     };
     toggleCompare = () => {
         this.setState(state => {
@@ -369,65 +314,14 @@ class Compare3D extends React.Component {
             return newState;
         });
     };
-    toggleGroup = (section, group, newState) => {
-        this.setState(state => {
-            const newClippedObjects = {...state.clippedObjects};
-            const objectTree = this.props.sceneContext.objectTree;
-            const toggleChildren = (entry) => {
-                if (entry.children) {
-                    entry.children.forEach(child => toggleChildren(objectTree[child]));
-                } else {
-                    newClippedObjects[entry.objectId] = {
-                        ...newClippedObjects[entry.objectId],
-                        [section]: newState
-                    };
-                }
-            };
-            toggleChildren(group);
-            return {clippedObjects: newClippedObjects};
-        });
-    };
-    groupCheckState = (section, group) => {
-        let checkedCount = 0;
-        let totCount = 0;
-        const objectTree = this.props.sceneContext.objectTree;
-        const countChecked = (entry) => {
-            if (entry.children) {
-                entry.children.forEach(child => countChecked(objectTree[child]));
-            } else {
-                totCount += 1;
-                checkedCount += this.state.clippedObjects[entry.objectId]?.[section] ? 1 : 0;
-            }
-        };
-        countChecked(group);
-        if (checkedCount === 0) {
-            return "checked";
-        } else if (checkedCount === totCount) {
-            return "unchecked";
-        } else {
-            return "tristate";
-        }
-    };
-    toggleObject = (section, objectId) => {
+    toggleLeftObject = (groupId, newState) => {
         this.setState(state => ({
-            clippedObjects: {
-                ...state.clippedObjects,
-                [objectId]: {
-                    ...state.clippedObjects[objectId],
-                    [section]: !state.clippedObjects[objectId]?.[section]
-                }
-            }
+            leftClippedObjects: state.leftClippedObjects.set(groupId, newState)
         }));
     };
-    toggleAllObjects = (section, objects, value) => {
+    toggleRightObject = (groupId, newState) => {
         this.setState(state => ({
-            clippedObjects: objects.reduce((res, entry) => ({
-                ...res,
-                [entry.objectId]: {
-                    ...state.clippedObjects[entry.objectId],
-                    [section]: value
-                }
-            }), {})
+            rightClippedObjects: state.rightClippedObjects.set(groupId, newState)
         }));
     };
 }
