@@ -65,7 +65,7 @@ export default class ComboBox extends React.Component {
             "combobox": true,
             "combobox-disabled": this.props.disabled,
             "combobox-invalid": this.props.required && !this.props.value,
-            [this.props.className]: true
+            [this.props.className]: !!this.props.className
         });
         const filter = this.state.filter ? new RegExp(removeDiacritics(this.state.filter).replace(/[-[\]/{}()*+?.\\^$|]/g, "\\$&"), "i") : null;
         const onClick = this.props.readOnly || this.props.disabled || isEmpty(children) ? null : () => this.setState(state => ({popup: !state.popup}));
