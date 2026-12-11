@@ -77,7 +77,7 @@ class ScratchDrawing extends React.Component {
         const features = (data.initialFeatures || []).map(feature => ({
             ...feature,
             id: uuidv4(),
-            shape: feature.geometry.type,
+            shape: data.geomType,
             styleName: 'default',
             styleOptions: this.styleOptions(this.drawingStyle(data.style))
         }));
