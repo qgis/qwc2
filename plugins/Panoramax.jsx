@@ -15,6 +15,7 @@ import LocaleUtils from '../utils/LocaleUtils';
 import MapUtils from '../utils/MapUtils';
 import Request from '../utils/Request';
 import ResourceRegistry from '../utils/ResourceRegistry';
+import '@panoramax/web-viewer';
 
 import './style/Panoramax.css';
 
@@ -83,18 +84,6 @@ class Panoramax extends React.Component {
         if (!hadExports) {
             window.exports = {};
         }
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@panoramax/web-viewer@5.3.1/build/cjs/index.js';
-        script.async = true;
-        const removeShim = () => {
-            if (!hadExports) {
-                delete window.exports;
-            }
-        };
-        script.onload = removeShim;
-        script.onerror = removeShim;
-        document.head.appendChild(script);
-        this.panoramaxScript = script;
     }
     componentDidUpdate(prevProps, prevState) {
         if (!prevProps.active && this.props.active) {
@@ -119,10 +108,6 @@ class Panoramax extends React.Component {
     componentWillUnmount() {
         document.removeEventListener('keydown', this.handleKeyDown);
         this.onClose();
-        if (this.panoramaxScript) {
-            this.panoramaxScript.remove();
-            this.panoramaxScript = null;
-        }
     }
     cleanUp = () => {
         this.props.removeLayer('panoramax-recordings');
