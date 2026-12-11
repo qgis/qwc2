@@ -384,7 +384,7 @@ This plugin queries the dataset via the editing service specified by
 | geometry | `{`<br />`  initialWidth: {number, string  },`<br />`  initialHeight: {number, string  },`<br />`  initialX: {number, string  },`<br />`  initialY: {number, string  },`<br />`  initiallyDocked: bool,`<br />`  side: string,`<br />`}` | Default window geometry with size, position and docking status. Positive position values (including '0') are related to top (InitialY) and left (InitialX), negative values (including '-0') to bottom (InitialY) and right (InitialX).<br />- `initialWidth`: undefined<br />- `initialHeight`: undefined<br />- `initialX`: undefined<br />- `initialY`: undefined<br />- `initiallyDocked`: undefined<br />- `side`: undefined | `{`<br />`    initialWidth: 800,`<br />`    initialHeight: 480,`<br />`    initialX: 0,`<br />`    initialY: 0,`<br />`    initiallyDocked: true,`<br />`    side: 'bottom'`<br />`}` |
 | hideIdColumn | `bool` | Whether to hide the id (primary key) column. | `undefined` |
 | limitToExtent | `bool` | Whether to limit to the extent by default. | `false` |
-| showColumnFilters | `bool` | Whether to show column filter fields. | `undefined` |
+| showColumnFilters | `bool` | Whether to show column filter fields. | `true` |
 | showEditFormButton | `bool` | Whether to show a button to open the edit form for selected layer. Requires the Editing plugin to be enabled. | `true` |
 | showHiddenFields | `bool` | Whether to show hidden fields. | `true` |
 | showLimitToExtent | `bool` | Whether to show the "Limit to extent" checkbox | `true` |
@@ -1008,6 +1008,7 @@ This plugin queries the dataset via the editing service specified by
 | Property | Type | Description | Default value |
 |----------|------|-------------|---------------|
 | limitToExtent | `bool` | Whether to limit to the extent by default. | `false` |
+| showColumnFilters | `bool` | Whether to show column filter fields. | `true` |
 | showLimitToExtent | `bool` | Whether to show the "Limit to extent" checkbox | `true` |
 | zoomLevel | `number` | The zoom level for zooming to point features. | `1000` |
 

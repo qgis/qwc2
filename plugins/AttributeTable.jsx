@@ -66,6 +66,7 @@ class AttributeTable extends React.Component {
     static defaultProps = {
         limitToExtent: false,
         zoomLevel: 1000,
+        showColumnFilters: true,
         showEditFormButton: true,
         showHiddenFields: true,
         showLimitToExtent: true,
