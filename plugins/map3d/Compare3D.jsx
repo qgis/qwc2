@@ -145,13 +145,15 @@ class Compare3D extends React.Component {
                 this.props.sceneContext.map.clippingPlanes = [];
             } else {
                 const object = this.props.sceneContext.getSceneObject(objectId);
-                object.clippingPlanes = [];
-                object.traverse(child => {
-                    if (child.material) {
-                        child.material.clippingPlanes = [];
-                        child.material.clipShadows = false;
-                    }
-                });
+                if (object) {
+                    object.clippingPlanes = [];
+                    object.traverse(child => {
+                        if (child.material) {
+                            child.material.clippingPlanes = [];
+                            child.material.clipShadows = false;
+                        }
+                    });
+                }
             }
         });
         if (this.props.active) {
