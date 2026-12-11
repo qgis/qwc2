@@ -604,7 +604,7 @@ class AttributeTableWidget extends React.Component {
         }
         Object.entries(state.columnFilters).forEach(([field, value]) => {
             if (!fieldMap[field]?.expression) {
-                options.filter = [...options.filter, 'and', [field, '~', value]];
+                options.filter = [...options.filter, 'and', [field, '~IN', value.split(/\s+/)]];
             }
         });
         if (filter) {
