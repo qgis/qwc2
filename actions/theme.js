@@ -150,7 +150,7 @@ export function finishThemeSetup(dispatch, theme, themes, layerConfigs, preserve
         dispatch(setThemeLayersVisibilityPreset(initialVisibilityPreset));
     }
 
-    const section = ConfigUtils.isMobile() ? "mobile" : "desktop";
+    const section = ConfigUtils.deviceType();
     const task = initialTask || (theme?.config?.[section]?.startupTask ?? theme?.config?.startupTask) || (!prevTheme ? ConfigUtils.getConfigProp("startupTask") : null);
     if (task) {
         const mapClickAction = ConfigUtils.getPluginConfig(task.key).mapClickAction;

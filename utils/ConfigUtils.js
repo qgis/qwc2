@@ -49,14 +49,20 @@ class ConfigUtils extends React.Component {
         ConfigUtils.config = {};
         ConfigUtils.sessionConfig = {};
     }
+    static deviceType() {
+        return ConfigUtils.config.deviceType;
+    }
     static isMobile() {
         return ConfigUtils.config.isMobile;
     }
     static getConfigProp(prop, theme, defval = undefined) {
         const config = ConfigUtils.config;
-        const section = config.isMobile ? "mobile" : "desktop";
-        const themeProp = theme?.config?.[section]?.[prop] ?? theme?.config?.[prop];
-        return themeProp ?? config[section]?.[prop] ?? config[prop] ?? defval;
+        const themeProp = theme?.config?.[config.deviceType]?.[prop] ?? theme?.config?.[prop];
+        if (config.isMobile) {
+            return themeProp ?? config[config.deviceType]?.[prop] ?? config.mobile?.[prop] ?? config[prop] ?? defval;
+        } else {
+            return themeProp ?? config[config.deviceType]?.[prop] ?? config[prop] ?? defval;
+        }
     }
     static getAssetsPath() {
         return ConfigUtils.config.assetsPath.replace(/\/$/g, "");
@@ -66,12 +72,12 @@ class ConfigUtils extends React.Component {
     }
     static havePlugin(name) {
         const config = ConfigUtils.config;
-        return config.plugins[config.isMobile ? "mobile" : "desktop"].find(entry => entry.name === name);
+        return config.plugins[config.deviceType].find(entry => entry.name === name);
     }
     static getPluginConfig(name) {
         const config = ConfigUtils.config;
         const pluginConfig = {
-            ...config.plugins[config.isMobile ? "mobile" : "desktop"].find(entry => entry.name === name) || {}
+            ...config.plugins[config.deviceType].find(entry => entry.name === name) || {}
         };
         pluginConfig.cfg = deepmerge(
             PluginStore.getDefaultProps(name) ?? {},

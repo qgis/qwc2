@@ -22,7 +22,7 @@ export function setCurrentTask(task, mode = null, mapClickAction = null, data = 
         }
         // Attempt to read mapClickAction from plugin configuration block if not set
         if (!mapClickAction) {
-            const device = ConfigUtils.isMobile() ? 'mobile' : 'desktop';
+            const device = ConfigUtils.deviceType();
             mapClickAction = (getState().localConfig?.plugins?.[device] || []).find(config => config.name === task)?.mapClickAction;
         }
         dispatch({

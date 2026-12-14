@@ -107,7 +107,7 @@
         },
         "config": {
             "type": "object",
-            "description": "Viewer configuration overriding the global entries of config.json for this theme, including desktop, mobile and plugins entries."
+            "description": "Viewer configuration overriding the global entries of config.json for this theme, including desktop, phone, tablet, mobile and plugins entries."
         },
         "default": {
             "type": "boolean",
