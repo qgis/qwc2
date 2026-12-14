@@ -111,7 +111,7 @@ function genPluginDoc(plugin) {
 
     plugin.methods.forEach(method => {
         if (method.docblock) {
-            const params = method.params.map(param => param.name).join(",");
+            const params = method.params.map(param => param.name).filter(x => !x.endsWith("_")).join(",");
             output += `**${method.name}(${params})**\n\n`;
             output += (method.docblock || "") + "\n";
             output += "\n";

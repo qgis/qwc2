@@ -147,6 +147,7 @@
       "false": "faux",
       "filter": "Filtre...",
       "format": "Format",
+      "frame": "Cadre",
       "import": "Importer",
       "layer": "Couche",
       "line": "Ligne",
@@ -179,8 +180,7 @@
       "clipplane": "Plan d'écrêtage",
       "compare_objects": "Comparer objets",
       "info_message": "La comparaison d'objets est active",
-      "modify": "Modifier",
-      "toggleall": "Tous"
+      "modify": "Modifier"
     },
     "cookiepopup": {
       "accept": "Accepter",
@@ -207,6 +207,8 @@
       "drawings": "Dessins",
       "intersect": "Croiser",
       "label": "Texte",
+      "labelOffset": "Décalage",
+      "leaderLine": "Ligne directrice",
       "newgroupprompt": "Ajouter un groupe de dessin",
       "numericinput": "Entrée numérique",
       "position": "Position",
@@ -271,7 +273,8 @@
     },
     "featuresearch": {
       "query": "Terme",
-      "title": "Recherche objet"
+      "title": "Recherche objet",
+      "typetofilter": "Saisir pour filtrer"
     },
     "fileselector": {
       "files": "Fichiers",
@@ -363,6 +366,7 @@
       "nofeatures": "Aucune entité ne peut être importée.",
       "noresults": "Pas de résultat ou URL non valide",
       "notgeopdf": "Le fichier sélectionné ne semble pas être un GeoPDF.",
+      "shpimportfailed": "Impossible d'importer le fichier Shape.",
       "shpreprojectionerror": "La géométrie du fichier Shapefile n'a pas pu être reprojetée et peut être mal placée.",
       "supportedformats": "Formats supportés: KML, GeoJSON, GeoPDF, DXF, SHP (zip)",
       "unknownproj": "Le GeoPDF sélectionné utilise une projection inconnue: {0}.",
@@ -408,11 +412,14 @@
     },
     "layertree3d": {
       "customheight": "Valeur",
+      "disableshadows": "Désactiver les ombres",
+      "enableshadows": "Activer les ombres",
       "import": "Importer",
       "importobjects": "Importer objets",
       "layers": "Couches",
       "objects": "Objets",
       "supportedformats": "Formats supportés: GLTF",
+      "sync2dlayers": "Synchroniser les paramètres des niveaux 2D",
       "zoomtoobject": "Zoomer sur le objet"
     },
     "linkfeatureform": {
@@ -602,6 +609,7 @@
       "rotation": "Rotation",
       "scale": "Echelle",
       "series": "Impression en série",
+      "seriesgrid": "Grille",
       "submit": "Imprimer"
     },
     "qtdesignerform": {
@@ -947,14 +955,18 @@
     "view3d": {
       "storingstate": "Enregistrement de la vue 3D..."
     },
-    "viewshed": {
-      "cubemap": "Champ de visibilité 360°"
-    },
     "viewshed3d": {
+      "bias": "Biais",
+      "coloring": "Coloration",
+      "frustum": "Frustum",
+      "includeterrain": "Terrain",
       "maxDistance": "Distance maximale",
       "observerpos": "Position de l'observateur",
       "occludedcolor": "Non visible",
+      "omnidirectional": "Omnidirectionnel",
+      "setfromcamera": "Position de la camera",
       "showgizmo": "Afficher l'élément de contrôle",
+      "terrainres": "Résolution du terrain",
       "visiblecolor": "Visible"
     },
     "visibilitypreset": {

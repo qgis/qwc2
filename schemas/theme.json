@@ -82,6 +82,10 @@
                 "type": "string"
             }
         },
+        "addOnly": {
+            "type": "boolean",
+            "description": "Whether the theme can only be added to the current map as additional layers, but not opened as a theme of its own."
+        },
         "attribution": {
             "type": "string",
             "description": "Attribution shown in the bottom right corner of the map."
@@ -103,7 +107,7 @@
         },
         "config": {
             "type": "object",
-            "description": "Viewer configuration overriding the global entries of config.json for this theme, including desktop, mobile and plugins entries."
+            "description": "Viewer configuration overriding the global entries of config.json for this theme, including desktop, phone, tablet, mobile and plugins entries."
         },
         "default": {
             "type": "boolean",
@@ -305,7 +309,7 @@
                 "boolean",
                 "null"
             ],
-            "description": "Whether map tips are enabled by default. If null or not set, defaultMapTips applies."
+            "description": "Whether map tips are enabled by default. If `null`, the map tips control will not be visible. If not defined, `defaultMapTips` applies."
         },
         "minSearchScaleDenom": {
             "type": "number",

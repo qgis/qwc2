@@ -147,6 +147,7 @@
       "false": "fals",
       "filter": "Filtrare",
       "format": "Format",
+      "frame": "",
       "import": "",
       "layer": "Strat",
       "line": "Linie",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "Sincronizează cu vederea 2D",
       "text": "Text",
+      "toggleall": "Comută toate",
       "triangle": "",
       "true": "adevărat",
       "wait": "Te rog așteaptă...",
@@ -179,8 +181,7 @@
       "clipplane": "Plan de decupare",
       "compare_objects": "Compară obiecte",
       "info_message": "Compararea obiectelor este activă",
-      "modify": "Modifică",
-      "toggleall": "Comută toate"
+      "modify": "Modifică"
     },
     "cookiepopup": {
       "accept": "Acceptă",
@@ -207,6 +208,8 @@
       "drawings": "Desene",
       "intersect": "Intersectează",
       "label": "Etichetă",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "Grup nou de desene",
       "numericinput": "Introducere numerică",
       "position": "Poziție",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Interogare",
-      "title": "Căutare obiecte spațiale"
+      "title": "Căutare obiecte spațiale",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "fișiere",
@@ -363,6 +367,7 @@
       "nofeatures": "Nu s-a putut importa niciun obiect spațial",
       "noresults": "Fără rezultat sau adresă URL invalidă",
       "notgeopdf": "Fișierul selectat nu pare să fie un GeoPDF.",
+      "shpimportfailed": "",
       "shpreprojectionerror": "Geometria Shapefile-ului nu a putut fi reproiectată și poate fi poziționată greșit.",
       "supportedformats": "Formate acceptate: KML, GeoJSON, GeoPDF, DXF, SHP (în zip)",
       "unknownproj": "GeoPDF-ul selectat folosește o proiecție necunoscută: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "Valoare",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "Import",
       "importobjects": "Importă obiecte",
       "layers": "Straturi",
       "objects": "Obiecte",
       "supportedformats": "Formate acceptate: GLTF",
+      "sync2dlayers": "",
       "zoomtoobject": "Zoom la obiect"
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Rotație",
       "scale": "Scară",
       "series": "Serie de tipărire",
+      "seriesgrid": "",
       "submit": "Tipărește"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": "Se salvează starea 3D..."
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

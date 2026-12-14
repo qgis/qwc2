@@ -147,6 +147,7 @@
       "false": "",
       "filter": "Филтър...",
       "format": "Формат",
+      "frame": "",
       "import": "",
       "layer": "Слой",
       "line": "Линия",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "Синхронизиране на изгледа",
       "text": "Текст",
+      "toggleall": "",
       "triangle": "",
       "true": "",
       "wait": "Моля, изчакайте...",
@@ -179,8 +181,7 @@
       "clipplane": "Плоскост на изрязване",
       "compare_objects": "Сравняване на обекти",
       "info_message": "",
-      "modify": "",
-      "toggleall": "Превключване на всички"
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "Приемане на",
@@ -207,6 +208,8 @@
       "drawings": "Чертежи",
       "intersect": "",
       "label": "",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "Нова група за рисуване",
       "numericinput": "Цифрово въвеждане",
       "position": "Позиция",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Запитване",
-      "title": "Търсене на функции"
+      "title": "Търсене на функции",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "файлове",
@@ -363,6 +367,7 @@
       "nofeatures": "Не могат да бъдат импортирани никакви функции.",
       "noresults": "Няма резултати или има невалиден URL адрес",
       "notgeopdf": "Избраният файл не изглежда да е GeoPDF.",
+      "shpimportfailed": "",
       "shpreprojectionerror": "",
       "supportedformats": "Поддържани формати: KML, GeoJSON, GeoPDF, DXF, SHP (в zip)",
       "unknownproj": "Избраният GeoPDF използва неизвестна проекция: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "",
       "importobjects": "",
       "layers": "Слоеве",
       "objects": "Обекти",
       "supportedformats": "",
+      "sync2dlayers": "",
       "zoomtoobject": ""
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Завъртане",
       "scale": "Стълбища",
       "series": "Серия за печат",
+      "seriesgrid": "",
       "submit": "Отпечатване"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": ""
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

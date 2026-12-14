@@ -12,13 +12,14 @@ import {connect} from 'react-redux';
 import {remove as removeDiacritics} from 'diacritics';
 import PropTypes from 'prop-types';
 
+import {registerSearchProvider, unregisterSearchProvider} from '../actions/localConfig';
 import {setCurrentTask} from '../actions/task';
 import ResizeableWindow from '../components/ResizeableWindow';
 import LayerCatalogWidget from '../components/widgets/LayerCatalogWidget';
 import LocaleUtils from '../utils/LocaleUtils';
 import MiscUtils from '../utils/MiscUtils';
 import Request from '../utils/Request';
-import {registerSearchProvider, SearchResultType, unregisterSearchProvider} from '../utils/SearchProviders';
+import {SearchResultType} from '../utils/SearchProviders';
 
 import './style/LayerCatalog.css';
 
@@ -36,6 +37,8 @@ import './style/LayerCatalog.css';
  *
  * You can set a default fallback value for `asGroup` via the  `defaultAsGroupValue` `LayerCatalog` configuration option.
  *
+ * You can specify custom search terms which should be matched against the catalog filter text in `searchterms`.
+ *
  * Example:
  *
  * ```json
@@ -44,7 +47,8 @@ import './style/LayerCatalog.css';
  *     {
  *       "title": "Öffentlicher Verkehr swissTLMRegio",
  *       "resource": "wms:http://wms.geo.admin.ch#ch.swisstopo.vec200-transportation-oeffentliche-verkehr",
- *       "asGroup": true
+ *       "asGroup": true,
+ *       "searchterms": ["haltestellen", "bus", "zug", "tram"]
  *     },
  *     {
  *       "title": "Gewässerschutz",
@@ -89,10 +93,10 @@ class LayerCatalog extends React.Component {
         defaultAsGroupValue: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
         /** Default window geometry with size, position and docking status. Positive position values (including '0') are related to top (InitialY) and left (InitialX), negative values (including '-0') to bottom (InitialY) and right (InitialX). */
         geometry: PropTypes.shape({
-            initialWidth: PropTypes.number,
-            initialHeight: PropTypes.number,
-            initialX: PropTypes.number,
-            initialY: PropTypes.number,
+            initialWidth: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialX: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialY: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
             initiallyDocked: PropTypes.bool,
             side: PropTypes.string
         }),
@@ -100,9 +104,11 @@ class LayerCatalog extends React.Component {
         levelBasedIndentSize: PropTypes.bool,
         /** Whether to register a search provider which allows searching catalog layers through the global search field. */
         registerCatalogSearchProvider: PropTypes.bool,
+        registerSearchProvider: PropTypes.func,
         setCurrentTask: PropTypes.func,
         /** Whether clicking the group name toggles the WMS group rather than loading the grouped layer. */
-        toggleGroupOnClick: PropTypes.bool
+        toggleGroupOnClick: PropTypes.bool,
+        unregisterSearchProvider: PropTypes.func
     };
     static defaultProps = {
         geometry: {
@@ -134,16 +140,14 @@ class LayerCatalog extends React.Component {
             });
         }
         if (this.props.registerCatalogSearchProvider) {
-            registerSearchProvider("catalogsearch", {
+            this.props.registerSearchProvider("catalogsearch", {
                 label: LocaleUtils.tr("layercatalog.windowtitle"),
                 onSearch: this.searchCatalog
             });
         }
     }
     componentWillUnmount() {
-        if (this.props.registerCatalogSearchProvider) {
-            unregisterSearchProvider("catalogsearch");
-        }
+        this.props.unregisterSearchProvider("catalogsearch");
     }
     componentDidUpdate(prevProps) {
         if (this.props.active && !prevProps.active) {
@@ -216,5 +220,7 @@ class LayerCatalog extends React.Component {
 export default connect(state => ({
     active: state.task.id === "LayerCatalog"
 }), {
-    setCurrentTask: setCurrentTask
+    setCurrentTask: setCurrentTask,
+    registerSearchProvider: registerSearchProvider,
+    unregisterSearchProvider: unregisterSearchProvider
 })(LayerCatalog);

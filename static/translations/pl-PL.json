@@ -147,6 +147,7 @@
       "false": "fałsz",
       "filter": "Filtruj...",
       "format": "Format",
+      "frame": "",
       "import": "Import",
       "layer": "Warstwa",
       "line": "Linia",
@@ -169,6 +170,7 @@
       "star": "Gwiazda",
       "sync2dview": "Synchronizuj z widokiem 2D",
       "text": "Tekst",
+      "toggleall": "Przełącz wszystko",
       "triangle": "Trójkąt",
       "true": "prawda",
       "wait": "Proszę czekać...",
@@ -179,8 +181,7 @@
       "clipplane": "",
       "compare_objects": "Porównaj obiekty",
       "info_message": "Porównywanie obiektów jest aktywne",
-      "modify": "Modyfikuj",
-      "toggleall": "Przełącz wszystko"
+      "modify": "Modyfikuj"
     },
     "cookiepopup": {
       "accept": "Zaakceptuj",
@@ -207,6 +208,8 @@
       "drawings": "Eysowanie",
       "intersect": "Przecięcie",
       "label": "Etykieta",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "Nowa grupa rysunku",
       "numericinput": "Wprowadzenie numeryczne",
       "position": "Pozycja",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Kwerenda",
-      "title": "Wyszukiwanie właściwości"
+      "title": "Wyszukiwanie właściwości",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "pliki",
@@ -363,6 +367,7 @@
       "nofeatures": "Elementy nie mogły zostać zaimportowane",
       "noresults": "Brak wyników lub błędny adres URL",
       "notgeopdf": "Wybrany plik prawdopodobnie nie jest plikiem GeoPDF.",
+      "shpimportfailed": "",
       "shpreprojectionerror": "Geometrii pliku shapefile nie udało się przekształcić do innego układu współrzędnych, przez co może ona znajdować się w niewłaściwym miejscu.",
       "supportedformats": "Obsługiwane formaty: KML, GeoJSON, GeoPDF, DXF, SHP (jako zip)",
       "unknownproj": "Wybrany plik GeoPDF wykorzystuje nieznany układ odwzorowania: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "Wartość",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "Import",
       "importobjects": "Import obiektów",
       "layers": "Warstwy",
       "objects": "Obiekty",
       "supportedformats": "Wspierane formaty: GLTF",
+      "sync2dlayers": "",
       "zoomtoobject": "Powiększ do obiektu"
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Obrót",
       "scale": "Skala",
       "series": "Drukuj serie",
+      "seriesgrid": "",
       "submit": "Drukuj"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": ""
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "Maksymalna odległość",
       "observerpos": "Pozycja obserwatora",
       "occludedcolor": "Kolor przesłonięty",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "Pokaż gizmo",
+      "terrainres": "",
       "visiblecolor": "Widoczny kolor"
     },
     "visibilitypreset": {

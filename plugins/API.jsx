@@ -19,7 +19,10 @@ import * as displayActions from '../actions/display';
 import * as editingActions from '../actions/editing';
 import {LayerRole} from '../actions/layers';
 import * as layerActions from '../actions/layers';
-import {registerCustomPlugin, unregisterCustomPlugin} from '../actions/localConfig';
+import {
+    registerCustomPlugin, unregisterCustomPlugin,
+    registerSearchProvider, unregisterSearchProvider
+} from '../actions/localConfig';
 import * as localeActions from '../actions/locale';
 import * as locateActions from '../actions/locate';
 import * as mapActions from '../actions/map';
@@ -91,7 +94,6 @@ import LayerUtils from '../utils/LayerUtils';
 import LocaleUtils from '../utils/LocaleUtils';
 import MapUtils from '../utils/MapUtils';
 import * as PermaLinkUtils from '../utils/PermaLinkUtils';
-import PluginStore from '../utils/PluginStore';
 import Request from '../utils/Request';
 import {SearchResultType} from '../utils/SearchProviders';
 import ServiceLayerUtils from '../utils/ServiceLayerUtils';
@@ -379,17 +381,20 @@ class API extends React.Component {
     }
     static propTypes = {
         addLayer: PropTypes.func,
+        addTranslations: PropTypes.func,
         /* List of origins which are allowed to post messages via `qwcIframe.postMessage`. */
         allowedMessageOrigins: PropTypes.arrayOf(PropTypes.string),
         click: PropTypes.object,
         mapCrs: PropTypes.string,
         registerCustomPlugin: PropTypes.func,
+        registerSearchProvider: PropTypes.func,
         removeLayer: PropTypes.func,
         replacePlaceholderLayer: PropTypes.func,
         setCurrentTask: PropTypes.func,
         setLayerLoading: PropTypes.func,
         state: PropTypes.object,
-        unregisterCustomPlugin: PropTypes.func
+        unregisterCustomPlugin: PropTypes.func,
+        unregisterSearchProvider: PropTypes.func
     };
     static defaultProps = {
         allowedMessageOrigins: []
@@ -487,8 +492,7 @@ class API extends React.Component {
     addPlugin = (name, plugin, translations = {}) => {
         const component = plugin.WrappedComponent ?? plugin;
         const availableIn3D = component.availableIn3D ?? false;
-        PluginStore.addCustomPlugin(name, plugin);
-        window.qwc2.addTranslations(translations);
+        this.props.addTranslations(translations);
         this.props.registerCustomPlugin(name, availableIn3D);
     };
     /**
@@ -497,8 +501,24 @@ class API extends React.Component {
      * * `name`: The identifier
      */
     removePlugin = (name) => {
-        PluginStore.removeCustomPlugin(name);
         this.props.unregisterCustomPlugin(name);
+    };
+    /**
+     * Add a custom search provider
+     *
+     * * `name`: The provider name
+     * * `provider`: The search provider object, see [docs.qwc.app](https://docs.qwc.app/master/topics/Search/)
+     */
+    addSearchProvider = (name, provider) => {
+        this.props.registerSearchProvider(name, provider);
+    };
+    /**
+     * Remove a custom search provider
+     *
+     * * `name`: The provider name
+     */
+    removeSearchProvider = (name) => {
+        this.props.unregisterSearchProvider(name);
     };
     /**
      * Add custom attribute calculator
@@ -554,6 +574,7 @@ class API extends React.Component {
      *    id: "<id>",
      *    title: "<title>",
      *    allowClipboard: <true|false>,
+     *    isAvailable: (results) => <true|false>,
      *    export: (features, callback) => {
      *      callback({
      *        data: <blob>, type: "<mimeType>", filename: "<filename>"
@@ -561,6 +582,9 @@ class API extends React.Component {
      *    }
      *  }
      * ```
+     *
+     * `isAvailable` is optional. It is called with the current identify results (`{layerId: [features]}`) and
+     * returns `false` to hide the exporter for these results. It can only narrow the formats allowed by `enableExport`.
      */
     addIdentifyExporter = (name, exporterConfig) => {
         window.qwc2.__identifyExportes[name] = exporterConfig;
@@ -582,13 +606,14 @@ class API extends React.Component {
      *     * `afterLayerName`: Insert the new layer after the layer with the specified name. If `null` or the layer does not exist, the layer is inserted on top.
      *     * `sublayers`: Whether to import the sublayer structure (`true`) or just a flat layer (`false`).
      */
-    addExternalLayer = (resource, optionsOrBeforeLayerName = null, sublayers = true) => {
-        let options = {};
-        if (typeof optionsOrBeforeLayerName !== 'object') {
-            options.beforeLayerName = optionsOrBeforeLayerName;
-        } else {
-            options = optionsOrBeforeLayerName;
-            sublayers = options?.sublayers;
+    addExternalLayer = (resource, options, ...args_) => {
+        options = options ?? {};
+        // Backwards compatibility
+        if (typeof options === 'string') {
+            options = {
+                beforeLayerName: options,
+                sublayers: args_[0] ?? false
+            };
         }
         const params = LayerUtils.splitLayerUrlParam(resource);
         this.props.addLayer({
@@ -601,7 +626,7 @@ class API extends React.Component {
         this.props.setLayerLoading(params.id, true);
         ServiceLayerUtils.findLayers(params.type, params.url, [params], this.props.mapCrs, (id, layer) => {
             if (layer) {
-                if (sublayers === false) {
+                if (options.sublayers === false) {
                     layer.sublayers = null;
                 }
                 this.props.setLayerLoading(params.id, false);
@@ -634,7 +659,8 @@ class API extends React.Component {
      *     * `snapping`: Whether snapping is available while drawing (default: `false`).
      *     * `snappingActive`: Whether snapping is initially active (default: `false`)
      */
-    drawGeometry = (geomType, message, callback, options = {}) => {
+    drawGeometry = (geomType, message, callback, options) => {
+        options = options ?? {};
         this.props.setCurrentTask("ScratchDrawing", null, null, {
             callback: callback,
             geomType: geomType,
@@ -674,5 +700,7 @@ export default connect(state => ({
 }), {
     registerCustomPlugin: registerCustomPlugin,
     unregisterCustomPlugin: unregisterCustomPlugin,
+    registerSearchProvider: registerSearchProvider,
+    unregisterSearchProvider: unregisterSearchProvider,
     ...actionFunctions
 })(API);

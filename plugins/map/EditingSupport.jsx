@@ -12,6 +12,7 @@ import {connect} from 'react-redux';
 
 import ol from 'openlayers';
 import PropTypes from 'prop-types';
+import {createSelector} from 'reselect';
 
 import {setEditContext} from '../../actions/editing';
 import LocationRecorder from '../../components/LocationRecorder';
@@ -93,7 +94,7 @@ class EditingSupport extends React.Component {
                 {key: "Transform", tooltip: LocaleUtils.tr("redlining.transform"), icon: "transformtool"}
             ];
             toolbar = ReactDOM.createPortal((
-                <ButtonBar active={this.state.activeEditTool} buttons={editButtons} key="ButtonBar" onClick={this.setEditMode} tooltipPos="top" />
+                <ButtonBar active={this.state.activeEditTool} buttons={editButtons} key="ButtonBar" onClick={this.setEditMode} />
             ), this.context);
         }
         if (this.state.showRecordLocation) {
@@ -305,11 +306,17 @@ class EditingSupport extends React.Component {
     };
 }
 
-export default connect((state) => ({
-    editContexts: state.editing.contexts,
-    editContext: state.editing.contexts[state.editing.currentContext] || {},
-    displayCrs: state.map.displayCrs,
-    mapCrs: state.map.projection
-}), {
+const selector = createSelector([
+    state => state.editing,
+    state => state.map.displayCrs,
+    state => state.map.projection
+], (editing, displayCrs, mapCrs) => ({
+    editContexts: editing.contexts,
+    editContext: editing.contexts[editing.currentContext] || {},
+    displayCrs: displayCrs,
+    mapCrs: mapCrs
+}));
+
+export default connect(selector, {
     setEditContext: setEditContext
 })(EditingSupport);

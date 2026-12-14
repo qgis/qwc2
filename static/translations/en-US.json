@@ -147,6 +147,7 @@
       "false": "false",
       "filter": "Filter...",
       "format": "Format",
+      "frame": "Frame",
       "import": "Import",
       "layer": "Layer",
       "line": "Line",
@@ -169,6 +170,7 @@
       "star": "Star",
       "sync2dview": "Synchronize with 2D view",
       "text": "Text",
+      "toggleall": "Toggle all",
       "triangle": "Triangle",
       "true": "true",
       "wait": "Please wait...",
@@ -179,8 +181,7 @@
       "clipplane": "Clipping plane",
       "compare_objects": "Compare objects",
       "info_message": "Object comparison is active",
-      "modify": "Modify",
-      "toggleall": "Toggle all"
+      "modify": "Modify"
     },
     "cookiepopup": {
       "accept": "Accept",
@@ -207,6 +208,8 @@
       "drawings": "Drawings",
       "intersect": "Intersect",
       "label": "Label",
+      "labelOffset": "Label offset",
+      "leaderLine": "Leader line",
       "newgroupprompt": "New drawing group",
       "numericinput": "Numeric input",
       "position": "Position",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Query",
-      "title": "Feature search"
+      "title": "Feature search",
+      "typetofilter": "Type to filter..."
     },
     "fileselector": {
       "files": "files",
@@ -331,7 +335,7 @@
       "nothingtoimport": "The selection could not be loaded.",
       "querying": "Querying...",
       "removeresult": "Remove result",
-      "removeresults": "Rmove results",
+      "removeresults": "Remove results",
       "reportfail": "Failed to generate report",
       "results": "Results",
       "selectforcompare": "Select for comparison",
@@ -363,6 +367,7 @@
       "nofeatures": "No features could be imported.",
       "noresults": "No results or invalid URL",
       "notgeopdf": "The selected file does not seem to be a GeoPDF.",
+      "shpimportfailed": "The Shapefile could not be imported.",
       "shpreprojectionerror": "The Shapefile geometry could not be reprojected, and may be misplaced.",
       "supportedformats": "Supported formats: KML, GeoJSON, GeoPDF, DXF, SHP (in zip)",
       "unknownproj": "The selected GeoPDF uses an unknown projection: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "Value",
+      "disableshadows": "Disable shadows",
+      "enableshadows": "Enable shadows",
       "import": "Import",
       "importobjects": "Import objects",
       "layers": "Layers",
       "objects": "Objects",
       "supportedformats": "Supported formats: GLTF",
+      "sync2dlayers": "Sync 2D layer settings",
       "zoomtoobject": "Zoom to object"
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Rotation",
       "scale": "Scale",
       "series": "Print series",
+      "seriesgrid": "Grid",
       "submit": "Print"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": "Storing 3D state..."
     },
-    "viewshed": {
-      "cubemap": "360° viewshed"
-    },
     "viewshed3d": {
+      "bias": "Bias",
+      "coloring": "Coloring",
+      "frustum": "Frustum",
+      "includeterrain": "Include terrain",
       "maxDistance": "Maximum distance",
       "observerpos": "Observer position",
       "occludedcolor": "Occluded color",
+      "omnidirectional": "Omnidirectional",
+      "setfromcamera": "Set from camera",
       "showgizmo": "Show gizmo",
+      "terrainres": "Terrain resolution",
       "visiblecolor": "Visible color"
     },
     "visibilitypreset": {

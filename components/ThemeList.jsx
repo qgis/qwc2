@@ -18,11 +18,14 @@ import {LayerRole, addLayer} from '../actions/layers';
 import {setUserInfoFields} from '../actions/localConfig';
 import {setCurrentTask} from '../actions/task';
 import {setCurrentTheme, setThemeLayersList} from '../actions/theme';
+import {showNotification} from '../actions/windows';
 import ConfigUtils from '../utils/ConfigUtils';
+import LayerUtils from '../utils/LayerUtils';
 import LocaleUtils from '../utils/LocaleUtils';
 import MiscUtils from '../utils/MiscUtils';
 import Request from '../utils/Request';
 import ThemeUtils from '../utils/ThemeUtils';
+import withTooltip from '../utils/Tooltip';
 import Icon from './Icon';
 
 import './style/ThemeList.css';
@@ -46,6 +49,7 @@ class ThemeList extends React.Component {
         setUserInfoFields: PropTypes.func,
         showDefaultThemeSelector: PropTypes.bool,
         showLayerAfterChangeTheme: PropTypes.bool,
+        showNotification: PropTypes.func,
         themes: PropTypes.object
     };
     state = {
@@ -124,7 +128,7 @@ class ThemeList extends React.Component {
                                 return null;
                             }
                         }
-                        let tooltip = `<p><b>${item.title}</b></p>`;
+                        let tooltip = `<h4><b>${item.title}</b></h4>`;
                         if (item.abstract) {
                             tooltip += `<p>${item.abstract}</p>`;
                         }
@@ -134,9 +138,8 @@ class ThemeList extends React.Component {
                         return (
                             <div className={activeThemeId === item.id ? "theme-item theme-item-active" : "theme-item"}
                                 key={item.id}
-                                onClick={() => this.setTheme(item)}
-                                onMouseEnter={(ev) => this.showTooltip(ev, tooltip)}
-                                onMouseLeave={(ev) => this.hideTooltip(ev)}
+                                onClick={ev => item.addOnly && !item.restricted ? this.addThemeLayers(ev, item) : this.setTheme(item)}
+                                {...withTooltip(tooltip)}
                             >
                                 <div className="theme-item-title">
                                     <span>{item.title}</span>
@@ -160,9 +163,9 @@ class ThemeList extends React.Component {
                                 {!item.restricted ? (
                                     <div className="theme-item-icons">
                                         {this.props.allowAddingOtherThemeLayers ? (<Icon icon="layers" onClick={ev => this.getThemeLayersToList(ev, item)} title={addLayersTitle} />) : null}
-                                        {this.props.allowAddingOtherThemes ? (<Icon icon="plus" onClick={ev => this.addThemeLayers(ev, item)} title={addTitle} />) : null}
-                                        <Icon icon="open_link" onClick={ev => this.openInTab(ev, item.id)} title={openTabTitle} />
-                                        {this.props.showDefaultThemeSelector && username  ? (<Icon className={ (this.extractThemeId(this.props.defaultUrlParams) === item.id ? "icon-active" : "")} icon="new" onClick={ev => this.changeDefaultUrlParams(ev, item.id)} title={changeDefaultUrlTitle} />) : null }
+                                        {this.props.allowAddingOtherThemes || item.addOnly ? (<Icon icon="plus" onClick={ev => this.addThemeLayers(ev, item)} title={addTitle} />) : null}
+                                        {!item.addOnly ? (<Icon icon="open_link" onClick={ev => this.openInTab(ev, item.id)} title={openTabTitle} />) : null}
+                                        {this.props.showDefaultThemeSelector && username && !item.addOnly ? (<Icon className={ (this.extractThemeId(this.props.defaultUrlParams) === item.id ? "icon-active" : "")} icon="new" onClick={ev => this.changeDefaultUrlParams(ev, item.id)} title={changeDefaultUrlTitle} />) : null }
                                     </div>
                                 ) : (
                                     <div className="theme-item-restricted-overlay">
@@ -170,14 +173,14 @@ class ThemeList extends React.Component {
                                     </div>
                                 )}
                                 {item.hasRestrictedContent ? (
-                                    <div className="theme-item-restricted-content" title={LocaleUtils.tr("themeswitcher.restrictedcontent")}>
+                                    <div className="theme-item-restricted-content" {...withTooltip(LocaleUtils.tr("themeswitcher.restrictedcontent"))}>
                                         <Icon icon="lock" />
                                     </div>
                                 ) : null}
                                 {isEmpty(matches) ? null : (
                                     <div className="theme-item-filterinfo-overlay">
                                         {matches.map(match => (
-                                            <div key={match[0]} title={match[2]}><i>{match[0]}:</i><br />{match[1][0]}<b>{match[1][1]}</b>{match[1][2]}</div>
+                                            <div key={match[0]} {...withTooltip(match[2])}><i>{match[0]}:</i><br />{match[1][0]}<b>{match[1][1]}</b>{match[1][2]}</div>
                                         ))}
                                     </div>
                                 )}
@@ -253,7 +256,12 @@ class ThemeList extends React.Component {
     };
     addThemeLayers = (ev, theme) => {
         ev.stopPropagation();
-        this.props.addLayer(ThemeUtils.createThemeLayer(theme, this.props.themes, LayerRole.USERLAYER));
+        const layer = ThemeUtils.createThemeLayer(theme, this.props.themes, LayerRole.USERLAYER);
+        if (LayerUtils.findLayerWithSublayers(this.props.layers, layer)) {
+            this.props.showNotification("existinglayer", LocaleUtils.tr("search.existinglayer") + ": " + theme.title);
+        } else {
+            this.props.addLayer(layer);
+        }
         // Show layer tree to notify user that something has happened
         this.props.setCurrentTask('LayerTree');
     };
@@ -286,42 +294,6 @@ class ThemeList extends React.Component {
             alert(LocaleUtils.tr("settings.defaultthemefailed", String(e)));
         });
     };
-    showTooltip = (ev, content) => {
-        const target = ev.currentTarget;
-        target.tooltipTimeout = setTimeout(() => {
-            if (target.isConnected) {
-                const appRect = MiscUtils.appContainer(target).getBoundingClientRect();
-                const tooltip = ev.view.document.createElement("div");
-                tooltip.className = "theme-item-tooltip";
-                tooltip.popover = "hint";
-                tooltip.innerHTML = MiscUtils.sanitizeHtml(content);
-                target.popoverTargetElement = tooltip;
-                target.appendChild(tooltip);
-                tooltip.showPopover();
-                const height = tooltip.getBoundingClientRect().height;
-                tooltip.hidePopover();
-                const rect = target.getBoundingClientRect();
-                tooltip.style.left = `${0.5 * (rect.left + rect.right)}px`;
-                if (rect.bottom + height > appRect.bottom && rect.top > window.innerHeight - rect.bottom) {
-                    tooltip.style.bottom = `${Math.round(window.innerHeight - rect.top)}px`;
-                    tooltip.style.maxHeight = `${rect.top}px`;
-                } else {
-                    tooltip.style.top = `${Math.round(rect.bottom)}px`;
-                    tooltip.style.maxHeight = `${window.innerHeight - rect.bottom}px`;
-                }
-                tooltip.showPopover();
-            }
-            target.tooltipTimeout = null;
-        }, 500);
-    };
-    hideTooltip = (ev) => {
-        clearTimeout(ev.currentTarget.tooltipTimeout);
-        const tooltip = ev.currentTarget.popoverTargetElement;
-        if (tooltip) {
-            tooltip.hidePopover();
-            tooltip.remove();
-        }
-    };
 }
 
 const selector = (state) => ({
@@ -336,5 +308,6 @@ export default connect(selector, {
     addLayer: addLayer,
     setActiveLayerInfo: setActiveLayerInfo,
     setThemeLayersList: setThemeLayersList,
-    setUserInfoFields: setUserInfoFields
+    setUserInfoFields: setUserInfoFields,
+    showNotification: showNotification
 })(ThemeList);

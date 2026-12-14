@@ -147,6 +147,7 @@
       "false": "",
       "filter": "Filtrant...",
       "format": "Format:",
+      "frame": "",
       "import": "",
       "layer": "Capa",
       "line": "Línia",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "Sincronitzar amb la vista 2D",
       "text": "Text",
+      "toggleall": "Alternar tot",
       "triangle": "",
       "true": "",
       "wait": "Espereu si us plau...",
@@ -179,8 +181,7 @@
       "clipplane": "Pla de retall",
       "compare_objects": "Comparar objectes",
       "info_message": "Comparació d'objectes activa",
-      "modify": "Modificar",
-      "toggleall": "Alternar tot"
+      "modify": "Modificar"
     },
     "cookiepopup": {
       "accept": "Acceptar",
@@ -207,6 +208,8 @@
       "drawings": "Dibuixos",
       "intersect": "Intersecar",
       "label": "Etiqueta",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "Nou grup de dibuix",
       "numericinput": "Entrada numèrica",
       "position": "Posició",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Consulta",
-      "title": "Cerca d'element"
+      "title": "Cerca d'element",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "fitxers",
@@ -363,6 +367,7 @@
       "nofeatures": "No s'han pogut importar els elements.",
       "noresults": "Sense resultats o l'adreça URL no és vàlida",
       "notgeopdf": "El fitxer seleccionat no sembla ser un GeoPDF.",
+      "shpimportfailed": "",
       "shpreprojectionerror": "La geometria del Shapefile no s'ha pogut reproyectar i pot estar desplaçada.",
       "supportedformats": "Formats suportats: KML, GeoJSON, GeoPDF, DXF, SHP (en zip)",
       "unknownproj": "El GeoPDF seleccionat utilitza una projecció desconeguda: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "Valor",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "Importar",
       "importobjects": "Importar objectes",
       "layers": "Capes",
       "objects": "Objectes",
       "supportedformats": "Formats suportats: GLTF",
+      "sync2dlayers": "",
       "zoomtoobject": "Zoom a l'objecte"
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Rotació",
       "scale": "Escala",
       "series": "Sèrie d'impressió",
+      "seriesgrid": "",
       "submit": "Imprimir"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": "Desant l'estat 3D..."
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

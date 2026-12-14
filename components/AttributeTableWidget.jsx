@@ -14,9 +14,8 @@ import intersect from '@turf/intersect';
 import FileSaver from 'file-saver';
 import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
-import {v4 as uuidv4} from 'uuid';
 
-import {LayerRole, addLayerFeatures, removeLayer, refreshLayer} from '../actions/layers';
+import {refreshLayer} from '../actions/layers';
 import {zoomToExtent, zoomToPoint} from '../actions/map';
 import {setCurrentTask, setCurrentTaskBlocked} from '../actions/task';
 import EditComboField from '../components/EditComboField';
@@ -35,8 +34,10 @@ import LayerUtils from '../utils/LayerUtils';
 import LocaleUtils from '../utils/LocaleUtils';
 import MapUtils from '../utils/MapUtils';
 import MiscUtils from '../utils/MiscUtils';
+import withTooltip from '../utils/Tooltip';
 import VectorLayerUtils from '../utils/VectorLayerUtils';
 import MapSelection from './MapSelection';
+import Button from './widgets/Button';
 import ButtonBar from './widgets/ButtonBar';
 import ComboBox from './widgets/ComboBox';
 import FeaturesTable from './widgets/FeaturesTable';
@@ -47,7 +48,6 @@ import './style/AttributeTableWidget.css';
 
 class AttributeTableWidget extends React.Component {
     static propTypes = {
-        addLayerFeatures: PropTypes.func,
         /** Whether to allow adding records for datasets which have a geometry column. */
         allowAddForGeometryLayers: PropTypes.bool,
         /** Whether to use the automatic table layout algorithm (slower). */
@@ -66,7 +66,6 @@ class AttributeTableWidget extends React.Component {
         mapScales: PropTypes.array,
         readOnly: PropTypes.bool,
         refreshLayer: PropTypes.func,
-        removeLayer: PropTypes.func,
         setCurrentTask: PropTypes.func,
         setCurrentTaskBlocked: PropTypes.func,
         /** Whether to show column filter fields. */
@@ -137,8 +136,8 @@ class AttributeTableWidget extends React.Component {
         this.attribTableContents = null;
         this.state.limitToExtent = props.limitToExtent;
         this.filterWarningShown = false;
-        this.selectionLayerId = uuidv4();
-        this.highlightLayerId = uuidv4();
+        this.highlightLayer = null;
+        this.selectionLayer = null;
     }
     componentDidMount() {
         if (this.props.initialLayer) {
@@ -163,29 +162,21 @@ class AttributeTableWidget extends React.Component {
             } else if (this.state.filterVal) {
                 features = this.state.features;
             }
-            const layer = {
-                id: this.highlightLayerId,
-                role: LayerRole.SELECTION,
-                zIndex: 100000
-            };
-            this.props.addLayerFeatures(layer, features, true);
+            this.selectionLayer = MapUtils.addUnmanagedLayer({features}, this.selectionLayer);
         }
         if (this.state.hoveredFeature !== prevState.hoveredFeature) {
-            const layer = {
-                id: this.selectionLayerId,
-                role: LayerRole.SELECTION,
-                styleOptions: defaultHighlightStyle(),
-                zIndex: 100001
-            };
-            this.props.addLayerFeatures(layer, this.state.hoveredFeature ? [this.state.hoveredFeature] : [], true);
+            const features = this.state.hoveredFeature ? [this.state.hoveredFeature] : [];
+            this.highlightLayer = MapUtils.addUnmanagedLayer({
+                features, styleOptions: defaultHighlightStyle(), zIndex: 1001
+            }, this.highlightLayer);
         }
         if (this.state.loadedLayer !== prevState.loadedLayer && this.props.showDisplayFieldOnly) {
             this.setState(state => ({filterField: state.curEditConfig.displayField}));
         }
     }
     componentWillUnmount() {
-        this.props.removeLayer(this.highlightLayerId);
-        this.props.removeLayer(this.selectionLayerId);
+        MapUtils.removeUnmanagedLayer(this.selectionLayer);
+        MapUtils.removeUnmanagedLayer(this.highlightLayer);
     }
     render() {
         const captchaRequired = ConfigUtils.getConfigProp("editServiceCaptchaSiteKey") && !ConfigUtils.getConfigProp("username");
@@ -325,9 +316,9 @@ class AttributeTableWidget extends React.Component {
             ConfigUtils.getPluginConfig("Editing")?.cfg?.omitReadOnlyDatasets && Object.values(curEditConfig?.permissions || {}).every(permission => permission === false)
         );
         const deleteButton = showDelButton ? (
-            <button className="button" disabled={layerChanged || editing || selectionEmpty} onClick={() => this.setState({confirmDelete: true})} title={LocaleUtils.tr("attribtable.deletefeatures")}>
+            <Button disabled={layerChanged || editing || selectionEmpty} onClick={() => this.setState({confirmDelete: true})} title={LocaleUtils.tr("attribtable.deletefeatures")}>
                 <Icon icon="trash" />
-            </button>
+            </Button>
         ) : null;
         let captchaBar = null;
         if (captchaRequired && (editing || this.state.confirmDelete)) {
@@ -367,50 +358,50 @@ class AttributeTableWidget extends React.Component {
                             ))}
                         </ComboBox>
                     ) : null}
-                    <button className="button" disabled={!this.state.selectedLayer || editing || loading} onClick={() => this.reload({}, this.state.selectedLayer)} title={LocaleUtils.tr("attribtable.reload")}>
+                    <Button disabled={!this.state.selectedLayer || editing || loading} onClick={() => this.reload({}, this.state.selectedLayer)} title={LocaleUtils.tr("attribtable.reload")}>
                         <Icon icon="refresh" />
-                    </button>
+                    </Button>
                     {showAddButton ? (
-                        <button className="button" disabled={nolayer || editing || loading || layerChanged} onClick={this.addFeature} title={LocaleUtils.tr("attribtable.addfeature")}>
+                        <Button disabled={nolayer || editing || loading || layerChanged} onClick={this.addFeature} title={LocaleUtils.tr("attribtable.addfeature")}>
                             <Icon icon="plus" />
-                        </button>
+                        </Button>
                     ) : null}
-                    <button className="button" disabled={layerChanged || selectionEmpty} onClick={this.zoomToSelection} title={LocaleUtils.tr("attribtable.zoomtoselection")}>
+                    <Button disabled={layerChanged || selectionEmpty} onClick={this.zoomToSelection} title={LocaleUtils.tr("attribtable.zoomtoselection")}>
                         <Icon icon="search" />
-                    </button>
+                    </Button>
                     <ButtonBar active={this.state.selectMode} buttons={pickButtons} disabled={nolayer} onClick={this.setSelectMode} />
                     {showEditButton ? (
-                        <button className="button" disabled={layerChanged || editing || Object.keys(this.state.selectedFeatures).length !== 1} onClick={this.switchToFormEditMode} title={LocaleUtils.tr("attribtable.formeditmode")}>
+                        <Button disabled={layerChanged || editing || Object.keys(this.state.selectedFeatures).length !== 1} onClick={this.switchToFormEditMode} title={LocaleUtils.tr("attribtable.formeditmode")}>
                             <Icon icon="editing" />
-                        </button>
+                        </Button>
                     ) : null}
                     {this.state.confirmDelete ? (
-                        <button className="button button-accept" disabled={captchaPending} onClick={this.deleteSelectedFeatured}>
+                        <Button className="button-accept" disabled={captchaPending} onClick={this.deleteSelectedFeatured}>
                             <Icon icon="ok" />
                             <span>{LocaleUtils.tr("common.delete")}</span>
-                        </button>
+                        </Button>
                     ) : deleteButton}
                     {this.state.confirmDelete ? (
-                        <button className="button button-reject" onClick={() => this.setState({confirmDelete: false, captchaResponse: null})}>
+                        <Button className="button-reject" onClick={() => this.setState({confirmDelete: false, captchaResponse: null})}>
                             <Icon icon="remove" />
                             <span>{LocaleUtils.tr("attribtable.nodelete")}</span>
-                        </button>
+                        </Button>
                     ) : null}
                     {editing ? (
-                        <button className="button button-accept" disabled={captchaPending} onClick={this.commit}>
+                        <Button className="button-accept" disabled={captchaPending} onClick={this.commit}>
                             <Icon icon="ok" />
                             <span>{LocaleUtils.tr("attribtable.commit")}</span>
-                        </button>
+                        </Button>
                     ) : null}
                     {editing ? (
-                        <button className="button button-reject" onClick={this.discard}>
+                        <Button className="button-reject" onClick={this.discard}>
                             <Icon icon="remove" />
                             <span>{LocaleUtils.tr("attribtable.discard")}</span>
-                        </button>
+                        </Button>
                     ) : null}
-                    <button className={"button " + (this.state.selectedOnly ? "pressed" : "")} disabled={isEmpty(this.state.selectedFeatures)} onClick={() => this.setState(state => ({selectedOnly: !state.selectedOnly}))} title={LocaleUtils.tr("attribtable.selectedonly")} type="button">
+                    <Button disabled={isEmpty(this.state.selectedFeatures)} onClick={() => this.setState(state => ({selectedOnly: !state.selectedOnly}))} pressed={this.state.selectedOnly} title={LocaleUtils.tr("attribtable.selectedonly")}>
                         <Icon icon="checked" />
-                    </button>
+                    </Button>
                     <MenuButton menuIcon="export" onActivate={this.export} tooltip={LocaleUtils.tr("common.export")}>
                         <div value="csv">CSV</div>
                         <div value="xlsx">XLSX</div>
@@ -505,7 +496,7 @@ class AttributeTableWidget extends React.Component {
             input = (
                 <input disabled={disabled} name={field.id} type={field.type} {...constraints}
                     onChange={(ev) => updateField(field.id, ev.target.value, true)}
-                    title={value} value={value} />
+                    value={value} {...withTooltip(value)} />
             );
         } else if (field.type === "file") {
             return (<EditUploadField constraints={constraints} dataset={editConfig.editDataset} disabled={disabled} fieldId={field.id} iface={this.props.iface} name={field.id} showThumbnails={false} updateField={updateField} updateFile={(fieldId, data) => {this.changedFiles[fieldId] = data; }} value={value} />);
@@ -548,7 +539,9 @@ class AttributeTableWidget extends React.Component {
                 const fields = (this.props.showDisplayFieldOnly ? editConfig.fields.filter(
                     field => field.name === editConfig.displayField
                 ) : editConfig.fields.filter(field => (
-                    (this.props.showHiddenFields || field.constraints?.hidden !== true)
+                    this.props.showHiddenFields ||
+                    field.constraints?.hidden !== true ||
+                    (!this.props.hideIdColumn && field.id === editConfig.primaryKey)
                 ))).map(field => ({
                     ...field,
                     name: fieldTranslations?.[field.name] ?? field.name
@@ -611,7 +604,7 @@ class AttributeTableWidget extends React.Component {
         }
         Object.entries(state.columnFilters).forEach(([field, value]) => {
             if (!fieldMap[field]?.expression) {
-                options.filter = [...options.filter, 'and', [field, '~', value]];
+                options.filter = [...options.filter, 'and', [field, '~IN', value.split(/\s+/)]];
             }
         });
         if (filter) {
@@ -976,9 +969,7 @@ export default connect((state) => ({
     mapCrs: state.map.projection,
     mapScales: state.map.scales
 }), {
-    addLayerFeatures: addLayerFeatures,
     refreshLayer: refreshLayer,
-    removeLayer: removeLayer,
     setCurrentTask: setCurrentTask,
     setCurrentTaskBlocked: setCurrentTaskBlocked,
     zoomToExtent: zoomToExtent,

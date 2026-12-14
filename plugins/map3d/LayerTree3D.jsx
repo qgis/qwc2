@@ -10,8 +10,11 @@ import React from 'react';
 import {connect} from 'react-redux';
 
 import classNames from 'classnames';
+import FileSaver from 'file-saver';
 import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
+import {Group, Scene} from 'three';
+import {GLTFExporter} from 'three/examples/jsm/Addons.js';
 
 import {LayerRole} from '../../actions/layers';
 import {setCurrentTask} from '../../actions/task';
@@ -22,6 +25,7 @@ import NumberInput from '../../components/widgets/NumberInput';
 import ConfigUtils from '../../utils/ConfigUtils';
 import LayerUtils from '../../utils/LayerUtils';
 import LocaleUtils from '../../utils/LocaleUtils';
+import withTooltip from '../../utils/Tooltip';
 
 import './style/LayerTree3D.css';
 
@@ -58,7 +62,7 @@ class LayerTree3D extends React.Component {
             "layertree3d-titlebar-icon-active": this.props.sceneContext.settings.sync2dlayers
         });
         const extraTitlebarContent = (
-            <Icon className={iconclasses} icon="sync2d" onClick={this.toggleSync2d} />
+            <Icon className={iconclasses} icon="sync2d" onClick={this.toggleSync2d} title={LocaleUtils.tr("layertree3d.sync2dlayers")} />
         );
         return (
             <SideBar
@@ -147,7 +151,7 @@ class LayerTree3D extends React.Component {
                         icon={this.computeVisibilityIcon(isObject, entry, parent)}
                         onClick={() => updateCallback(entryId, {visibility: !entry.visibility}, {path})}
                     />
-                    <span className="layertree3d-item-title" onClick={() => updateCallback(entryId, {visibility: !entry.visibility}, {path})} title={entry.title ?? entryId}>{entry.title ?? entryId}</span>
+                    <span className="layertree3d-item-title" onClick={() => updateCallback(entryId, {visibility: !entry.visibility}, {path})} {...withTooltip(entry.title ?? entryId)}>{entry.title ?? entryId}</span>
                     {Object.keys(entry.styles || {}).length > 1 ? (
                         <Icon className={styleMenuClasses} icon="paint" onClick={() => this.layerStyleMenuToggled(key)}/>
                     ) : null}
@@ -157,17 +161,29 @@ class LayerTree3D extends React.Component {
                 {this.state.activemenu === key ? (
                     <div className="layertree3d-item-optionsmenu">
                         <div className="layertree3d-item-optionsmenu-row">
-                            {isObject ? (
+                            {isObject && (
                                 <Icon icon="zoom" onClick={() => this.props.sceneContext.zoomToObject(entryId)} title={LocaleUtils.tr("layertree3d.zoomtoobject")} />
-                            ) : null}
+                            )}
+                            {!isObject && entry.bbox?.bounds && (
+                                <Icon icon="zoom" onClick={() => this.props.sceneContext.zoomToExtent(entry.bbox)} title={LocaleUtils.tr("layertree.zoomtolayer")} />
+                            )}
                             {entry.imported ? (<Icon icon="draw" onClick={() => this.editObject(entryId)} />) : null}
                             <Icon icon="transparency" />
                             <input className="layertree3d-item-transparency-slider" max="255" min="0"
                                 onChange={(ev) => updateCallback(entryId, {opacity: 255 - parseInt(ev.target.value, 10)}, {path})}
                                 step="1" type="range" value={255 - LayerUtils.computeLayerOpacity(entry)} />
+                            {isObject && (
+                                <Icon
+                                    icon="light" inactive={entry.shadows === false} onClick={() => updateCallback(entryId, {shadows: !(entry.shadows ?? true)})}
+                                    title={entry.shadows === false ? LocaleUtils.tr("layertree3d.enableshadows") : LocaleUtils.tr("layertree3d.disableshadows")}
+                                />
+                            )}
                             {(!isEmpty(entry.children) || !isEmpty(entry.sublayers)) && !this.props.groupTogglesSublayers ? (
                                 <Icon icon="tree" onClick={() => updateCallback(entryId, {visibility: !entry.visibility}, {path, groupTogglesSublayers: true})} title={LocaleUtils.tr("layertree.togglegroup")} />
                             ) : null}
+                            {entry.drawGroup && (
+                                <Icon icon="export" onClick={() => this.export(entryId)} title={LocaleUtils.tr("common.export")} />
+                            )}
                         </div>
                         {entry.extrusionHeight !== undefined ? (
                             <div className="layertree3d-item-optionsmenu-row">
@@ -236,11 +252,11 @@ class LayerTree3D extends React.Component {
         let visible = 0;
         entry.children.map(childId => {
             const child = this.props.sceneContext.objectTree[childId];
-            const sublayervisibility = child.visibility ?? true;
-            if (child.children && sublayervisibility) {
-                visible += this.computeObjectTreeVisibility(entry);
+            const childvisibility = child.visibility ?? true;
+            if (child.children && childvisibility) {
+                visible += this.computeObjectTreeVisibility(child);
             } else {
-                visible += sublayervisibility ? 1 : 0;
+                visible += childvisibility ? 1 : 0;
             }
         });
         return visible / entry.children.length;
@@ -262,6 +278,20 @@ class LayerTree3D extends React.Component {
     };
     toggleSync2d = () => {
         this.props.sceneContext.setSetting("sync2dlayers", !this.props.sceneContext.settings.sync2dlayers);
+    };
+    export = (objectId) => {
+        const exportGroup = new Group();
+        exportGroup.rotation.x -= Math.PI / 2; // GLTF is Y-UP
+        exportGroup.updateMatrixWorld(true);
+        exportGroup.add(this.props.sceneContext.getSceneObject(objectId).clone());
+        const exportScene = new Scene();
+        exportScene.add(exportGroup);
+        const exporter = new GLTFExporter();
+        exporter.parse(exportScene, (gltf) => {
+            const blob = new Blob([JSON.stringify(gltf)], {type: 'application/json'});
+            FileSaver.saveAs(blob, "scene.gltf");
+            this.setState({exporting: false});
+        });
     };
 }
 

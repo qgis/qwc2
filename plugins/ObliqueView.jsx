@@ -41,10 +41,10 @@ class ObliqueView extends React.Component {
         active: PropTypes.bool,
         /** Default window geometry with size, position and docking status. Positive position values (including '0') are related to top (InitialY) and left (InitialX), negative values (including '-0') to bottom (InitialY) and right (InitialX). */
         geometry: PropTypes.shape({
-            initialWidth: PropTypes.number,
-            initialHeight: PropTypes.number,
-            initialX: PropTypes.number,
-            initialY: PropTypes.number,
+            initialWidth: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialX: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialY: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
             initiallyDocked: PropTypes.bool,
             side: PropTypes.string
         }),
@@ -189,7 +189,8 @@ class ObliqueView extends React.Component {
                 initialHeight={this.props.geometry.initialHeight} initialWidth={this.props.geometry.initialWidth}
                 initialX={this.props.geometry.initialX} initialY={this.props.geometry.initialY}
                 initiallyDocked={this.props.geometry.initiallyDocked}
-                onClose={this.onClose} splitScreenWhenDocked splitTopAndBottomBar title={LocaleUtils.tr("obliqueview.title")}
+                onClose={this.onClose} overlayTitleBar
+                splitScreenWhenDocked splitTopAndBottomBar title={LocaleUtils.tr("obliqueview.title")}
             >
                 <div className="obliqueview-body">
                     <div className="obliqueview-map" ref={el => this.map.setTarget(el)} tabIndex={0} />
@@ -289,9 +290,10 @@ class ObliqueView extends React.Component {
         const zoom = this.props.scales.reduce((best, v, i) =>
             Math.abs(v - targetScale) < Math.abs(this.props.scales[best] - targetScale) ? i : best, 0
         );
+        const mapCenter = CoordinatesUtils.reproject(this.props.map.center, this.props.map.projection, datasetConfig.crs);
         this.map.setView(new ol.View({
             projection: projection,
-            center: ol.extent.getCenter(datasetConfig.extent),
+            center: mapCenter,
             rotation: this.getRotation() / 180 * Math.PI,
             zoom: zoom,
             resolutions: MapUtils.getResolutionsForScales(this.props.scales, datasetConfig.crs),

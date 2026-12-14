@@ -34,6 +34,7 @@ import LayerUtils from '../utils/LayerUtils';
 import LocaleUtils from '../utils/LocaleUtils';
 import MapUtils from '../utils/MapUtils';
 import MiscUtils from '../utils/MiscUtils';
+import withTooltip from '../utils/Tooltip';
 import VectorLayerUtils from '../utils/VectorLayerUtils';
 
 import '../actions/bookmark';
@@ -92,10 +93,10 @@ class LayerTree extends React.Component {
         infoInSettings: PropTypes.bool,
         /** Default layer info window geometry with size, position and docking status. */
         layerInfoGeometry: PropTypes.shape({
-            initialWidth: PropTypes.number,
-            initialHeight: PropTypes.number,
-            initialX: PropTypes.number,
-            initialY: PropTypes.number,
+            initialWidth: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialX: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialY: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
             initiallyDocked: PropTypes.bool
         }),
         layers: PropTypes.array,
@@ -196,8 +197,8 @@ class LayerTree extends React.Component {
         this.visibilityButton = null;
     }
     componentDidUpdate(prevProps) {
-        if (this.props.theme.mapTips !== undefined && this.props.theme.mapTips !== prevProps.theme.mapTips) {
-            this.props.toggleMapTips(this.props.theme.mapTips && !ConfigUtils.isMobile());
+        if (this.props.allowMapTips && !ConfigUtils.isMobile() && this.props.theme.mapTips !== prevProps.theme.mapTips) {
+            this.props.toggleMapTips(this.props.theme.mapTips === true);
         }
         if (this.props.layers !== prevProps.layers) {
             this.setState(state => ({activePreset: LayerUtils.getActiveVisibilityPreset(this.props.layers, state.visibilityPresets)}));
@@ -307,7 +308,7 @@ class LayerTree extends React.Component {
                 <div className={classnames(itemclasses)}>
                     {showExpander ? (<Icon className="layertree-item-expander" icon={expanderstate} onClick={() => this.groupExpandedToggled(layer, path, group.expanded)} />) : (<span className="layertree-item-expander" />)}
                     <Icon className="layertree-item-checkbox" icon={checkboxstate} onClick={() => this.itemVisibilityToggled(layer, path, visibility)} />
-                    <span className="layertree-item-title" onClick={() => this.itemVisibilityToggled(layer, path, visibility)} title={group.title}>{group.title}</span>
+                    <span className="layertree-item-title" onClick={() => this.itemVisibilityToggled(layer, path, visibility)} {...withTooltip(group.title, {}, 'pointer')}>{group.title}</span>
                     {LayerUtils.hasQueryableSublayers(group) && this.props.allowSelectIdentifyableLayers ? (<Icon className={"layertree-item-identifyable " + identifyableClassName}  icon="info-sign" onClick={() => this.itemOmitQueryableToggled(layer, path, omitqueryable)} />) : null}
                     <span className="layertree-item-spacer" />
                     {Object.keys(styles || {}).length > 1 ? (<Icon className={styleMenuClasses} icon="paint" onClick={() => this.layerStyleMenuToggled(groupId)}/>) : null}
@@ -378,7 +379,7 @@ class LayerTree extends React.Component {
         if (layer.type === "separator") {
             title = (<input onChange={ev => this.props.changeLayerProperty(layer.id, "title", ev.target.value)} value={sublayer.title}/>);
         } else {
-            title = (<span className="layertree-item-title" onClick={() => this.itemVisibilityToggled(layer, path, sublayer.visibility)} title={sublayer.title}>{sublayer.title}</span>);
+            title = (<span className="layertree-item-title" onClick={() => this.itemVisibilityToggled(layer, path, sublayer.visibility)} {...withTooltip(sublayer.title, {}, 'pointer')}>{sublayer.title}</span>);
         }
         let queryableicon = null;
         if (this.props.allowSelectIdentifyableLayers) {
@@ -387,20 +388,24 @@ class LayerTree extends React.Component {
         } else {
             queryableicon = <Icon className="layertree-item-queryable" icon="info-sign"/>;
         }
+        let timeIcon = null;
+        if (ConfigUtils.havePlugin("TimeManager") && (sublayer.dimensions ?? []).find(dim => dim.units === "ISO8601")) {
+            timeIcon = (<Icon className="layertree-item-clock" icon="clock" onClick={() => this.openTimenManager(layer, path, sublayer)} />);
+        }
         const allowOptions = layer.type !== "placeholder" && layer.type !== "separator";
         const flattenGroups = ConfigUtils.getConfigProp("flattenLayerTreeGroups", this.props.theme) || this.props.flattenGroups;
         const allowSeparators = allowReordering && (this.props.allowLayerTreeSeparators || ConfigUtils.getConfigProp("allowLayerTreeSeparators", this.props.theme));
-        const separatorTitle = LocaleUtils.tr("layertree.separator");
         const separatorTooltip = LocaleUtils.tr("layertree.separatortooltip");
         return (
             <div className="layertree-item-container" data-id={JSON.stringify({layer: layer.id, path: path})} key={sublayerId}>
-                {allowSeparators ? (<div className="layertree-item-addsep" onClick={() => this.props.addLayerSeparator(separatorTitle, layer.id, path)} title={separatorTooltip} />) : null}
+                {allowSeparators ? (<div className="layertree-item-addsep" onClick={() => this.addLayerSeparator(layer.id, path)} {...withTooltip(separatorTooltip, {}, 'pointer')} />) : null}
                 <div className={classnames(itemclasses)}>
                     {(flattenGroups || skipExpanderPlaceholder) ? null : (<span className="layertree-item-expander" />)}
                     {checkbox}
                     {legendicon}
                     {title}
                     {sublayer.queryable && this.props.showQueryableIcon ? (queryableicon) : null}
+                    {timeIcon}
                     {sublayer.name in (this.props.filter.filterParams || {}) || this.props.filter.filterGeom ? (<Icon icon="filter" />) : null}
                     {this.props.loadingLayers.includes(layer.id) ? (<Spinner />) : null}
                     <span className="layertree-item-spacer" />
@@ -545,16 +550,9 @@ class LayerTree extends React.Component {
         });
     };
     renderBody = () => {
-        const maptipcheckboxstate = this.props.mapTipsEnabled === true ? 'checked' : 'unchecked';
         let maptipCheckbox = null;
-        let maptipsEnabled = false;
-        if (this.props.theme.mapTips !== undefined) {
-            maptipsEnabled = this.props.theme.mapTips !== null && this.props.allowMapTips;
-        } else {
-            maptipsEnabled = this.props.allowMapTips;
-        }
-
-        if (!ConfigUtils.isMobile() && maptipsEnabled) {
+        if (this.props.allowMapTips && !ConfigUtils.isMobile() && this.props.theme.mapTips !== null) {
+            const maptipcheckboxstate = this.props.mapTipsEnabled === true ? 'checked' : 'unchecked';
             maptipCheckbox = (
                 <div className="layertree-option">
                     <Icon icon={maptipcheckboxstate} onClick={this.toggleMapTips} />
@@ -836,6 +834,12 @@ class LayerTree extends React.Component {
         }
         this.props.changeLayerProperty(layer.id, "visibility", !oldvisibility, grouppath, recurseDirection);
     };
+    openTimenManager = (layer, path, sublayer) => {
+        if (!sublayer.visibility) {
+            this.props.changeLayerProperty(layer.id, "visibility", true, path);
+        }
+        this.props.setCurrentTask("TimeManager");
+    };
     itemOmitQueryableToggled = (layer, grouppath, oldomitqueryable) => {
         this.props.changeLayerProperty(layer.id, "omitFromQueryLayers", !oldomitqueryable, grouppath, "children");
     };
@@ -926,6 +930,15 @@ class LayerTree extends React.Component {
                 this.props.changeLayerProperty(layerId, "style", style, [...path, idx]);
             }
         });
+    };
+    addLayerSeparator = (layerid, path) => {
+        // eslint-disable-next-line no-alert
+        const separatorTitle = prompt(
+            LocaleUtils.tr("layertree.separatortooltip"), LocaleUtils.tr("layertree.separator")
+        );
+        if (separatorTitle !== null) {
+            this.props.addLayerSeparator(separatorTitle, layerid, path);
+        }
     };
 }
 

@@ -147,6 +147,7 @@
       "false": "",
       "filter": "Filteren...",
       "format": "Format",
+      "frame": "",
       "import": "",
       "layer": "Laag",
       "line": "Lijn",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "",
       "text": "Tekst",
+      "toggleall": "",
       "triangle": "",
       "true": "",
       "wait": "Even geduld a.u.b....",
@@ -179,8 +181,7 @@
       "clipplane": "",
       "compare_objects": "",
       "info_message": "",
-      "modify": "",
-      "toggleall": ""
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "",
@@ -207,6 +208,8 @@
       "drawings": "",
       "intersect": "",
       "label": "",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "",
       "numericinput": "",
       "position": "",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Zoeken",
-      "title": "Zoek object"
+      "title": "Zoek object",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "",
@@ -363,6 +367,7 @@
       "nofeatures": "Objecten konden niet geïmporteerd worden",
       "noresults": "Geen resultaten of ongeldige URL",
       "notgeopdf": "Het geselecteerde bestand lijkt geen GeoPDF te zijn.",
+      "shpimportfailed": "",
       "shpreprojectionerror": "",
       "supportedformats": "",
       "unknownproj": "De geselecteerde GeoPDF gebruikt een onbekende projectie: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "",
       "importobjects": "",
       "layers": "",
       "objects": "",
       "supportedformats": "",
+      "sync2dlayers": "",
       "zoomtoobject": ""
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Rotatie",
       "scale": "Schaal",
       "series": "",
+      "seriesgrid": "",
       "submit": "Print"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": ""
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

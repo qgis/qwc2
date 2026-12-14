@@ -147,6 +147,7 @@
       "false": "",
       "filter": "Filtre...",
       "format": "Format:",
+      "frame": "",
       "import": "",
       "layer": "Katman",
       "line": "Çizgi",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "Görünümü senkronize et",
       "text": "Metin",
+      "toggleall": "Tümünü aç-kapat",
       "triangle": "",
       "true": "",
       "wait": "Lütfen bekleyiniz...",
@@ -179,8 +181,7 @@
       "clipplane": "Kırpma düzlemi",
       "compare_objects": "Objeleri karşılaştır",
       "info_message": "",
-      "modify": "",
-      "toggleall": "Tümünü aç-kapat"
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "Kabul",
@@ -207,6 +208,8 @@
       "drawings": "Çizimler",
       "intersect": "",
       "label": "",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "Yeni çizim grubu",
       "numericinput": "Sayısal giriş",
       "position": "Yerleşim",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "Sorgu",
-      "title": "Obje arama"
+      "title": "Obje arama",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "dosyalar",
@@ -363,6 +367,7 @@
       "nofeatures": "Herhangi bir obje içeriye aktarılamadı.",
       "noresults": "Sonuç yok ya da geçersiz URL",
       "notgeopdf": "Seçilen dosya GeoPDF gibi görünmüyor",
+      "shpimportfailed": "",
       "shpreprojectionerror": "",
       "supportedformats": "Desteklenen formatlar: KML, GeoJSON, GeoPDF, DXF, SHP (zip içinde)",
       "unknownproj": "Seçilen GeoPDF bilinmeyen projeksiyon kullanıyor: {0}.",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "",
       "importobjects": "",
       "layers": "Katmanlar",
       "objects": "Objeler",
       "supportedformats": "",
+      "sync2dlayers": "",
       "zoomtoobject": ""
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Döndürme",
       "scale": "Ölçek:",
       "series": "Yazdırma serileri",
+      "seriesgrid": "",
       "submit": "Yazdır"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": ""
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

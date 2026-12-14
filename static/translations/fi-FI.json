@@ -147,6 +147,7 @@
       "false": "",
       "filter": "Suodatus...",
       "format": "Formaatti:",
+      "frame": "",
       "import": "",
       "layer": "Taso",
       "line": "Viiva",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "",
       "text": "Teksti",
+      "toggleall": "",
       "triangle": "",
       "true": "",
       "wait": "",
@@ -179,8 +181,7 @@
       "clipplane": "",
       "compare_objects": "",
       "info_message": "",
-      "modify": "",
-      "toggleall": ""
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "",
@@ -207,6 +208,8 @@
       "drawings": "",
       "intersect": "",
       "label": "",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "",
       "numericinput": "",
       "position": "",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "",
-      "title": ""
+      "title": "",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "",
@@ -363,6 +367,7 @@
       "nofeatures": "Ominaisuustietoja ei voitu tuoda.",
       "noresults": "Tuloksia ei ole tai virheellinen URL-osoite",
       "notgeopdf": "",
+      "shpimportfailed": "",
       "shpreprojectionerror": "",
       "supportedformats": "",
       "unknownproj": "",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "",
       "importobjects": "",
       "layers": "",
       "objects": "",
       "supportedformats": "",
+      "sync2dlayers": "",
       "zoomtoobject": ""
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "Rotaatio",
       "scale": "Mittakaava",
       "series": "",
+      "seriesgrid": "",
       "submit": "Tulosta"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": ""
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {

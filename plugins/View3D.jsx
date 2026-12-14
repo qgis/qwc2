@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import ReactDOM from 'react-dom';
 import {connect, Provider} from 'react-redux';
 
 import isEmpty from 'lodash.isempty';
@@ -16,15 +17,20 @@ import * as bookmarkExports from '../actions/bookmark';
 import * as displayExports from '../actions/display';
 import {setViewMode, ViewMode} from '../actions/display';
 import * as layersExports from '../actions/layers';
-import {LayerRole, addLayerFeatures, removeLayer} from '../actions/layers';
+import * as localConfigExports from '../actions/localConfig';
 import {panTo, zoomToPoint} from '../actions/map';
 import * as mapExports from '../actions/map';
 import * as themeExports from '../actions/theme';
 import PluginsContainer from '../components/PluginsContainer';
+import {MapContainerPortalContext} from '../components/PluginsContainer';
 import ResizeableWindow from '../components/ResizeableWindow';
 import Spinner from '../components/widgets/Spinner';
 import ReducerIndex from '../reducers/index';
-import personIcon from '../resources/person.png';
+import personIconE from '../resources/person_e.svg';
+import personIconN from '../resources/person_n.svg';
+import personIconNE from '../resources/person_ne.svg';
+import personIconS from '../resources/person_s.svg';
+import personIconSE from '../resources/person_se.svg';
 import {createStore, getStore} from '../stores/StandardStore';
 import ConfigUtils from '../utils/ConfigUtils';
 import LocaleUtils from '../utils/LocaleUtils';
@@ -33,22 +39,29 @@ import {UrlParams} from '../utils/PermaLinkUtils';
 
 import './style/View3D.css';
 
-
 /**
  * Displays a 3D map view.
  *
  * See [3D View](../../topics/View3D).
  */
 class View3D extends React.Component {
+    static contextType = MapContainerPortalContext;
     static propTypes = {
-        addLayerFeatures: PropTypes.func,
         bookmark: PropTypes.object,
         /** The position of the navigation controls. Either `top` or `bottom`. */
         controlsPosition: PropTypes.string,
+        /** The pan/tilt/zoom speed when navigating with the respective map controls. */
+        controlsSpeed: PropTypes.shape({
+            pan: PropTypes.number,
+            tilt: PropTypes.number,
+            zoom: PropTypes.number
+        }),
         /** Whether 2D layers should be visible by default when opening the 3D view. */
         defaultColorLayerVisibility: PropTypes.bool,
         /** The default field of view (`20`: min, `100`: max). */
         defaultFov: PropTypes.number,
+        /** The default offset (=leader line length) for labels. */
+        defaultLabelOffset: PropTypes.number,
         /** The default point size for point cloud tiles (`0`: min, `20`: max). Automatic size computation when the value is `0`. */
         defaultPointSize: PropTypes.number,
         /** The default scene quality factor (`20`: min, `100`: max). */
@@ -60,10 +73,10 @@ class View3D extends React.Component {
         forceAllowInspector: PropTypes.bool,
         /** Default window geometry. */
         geometry: PropTypes.shape({
-            initialWidth: PropTypes.number,
-            initialHeight: PropTypes.number,
-            initialX: PropTypes.number,
-            initialY: PropTypes.number,
+            initialWidth: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialX: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialY: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
             initiallyDocked: PropTypes.bool
         }),
         layers: PropTypes.object,
@@ -80,7 +93,6 @@ class View3D extends React.Component {
          * Refer to the documentation of the <a href="#plugins3d">3D plugins</a> for settable options. */
         pluginOptions: PropTypes.object,
         plugins3d: PropTypes.object,
-        removeLayer: PropTypes.func,
         searchProviders: PropTypes.object,
         setViewMode: PropTypes.func,
         startupParams: PropTypes.object,
@@ -91,8 +103,10 @@ class View3D extends React.Component {
     };
     static defaultProps = {
         controlsPosition: 'top',
+        controlsSpeed: {pan: 1, tilt: 1, zoom: 1},
         defaultColorLayerVisibility: false,
         defaultFov: 30,
+        defaultLabelOffset: 80,
         defaultPointSize: 0,
         defaultSceneQuality: 100,
         forceAllowInspector: false,
@@ -115,15 +129,15 @@ class View3D extends React.Component {
         componentLoaded: false,
         windowDetached: false,
         viewsLocked: false,
-        storedState: null,
-        enabledState: this.EnabledState.DISABLED
+        startupConfig: null,
+        enabledState: this.EnabledState.DISABLED,
+        fpAzimuth: null
     };
     constructor(props) {
         super(props);
         this.map3dComponent = null;
         this.map3dComponentRef = null;
         this.focusedMap = null;
-        this.firstPersonMarker = false;
         this.pendingViewState = null;
         // Subset of 2d reducers
         const {
@@ -147,31 +161,32 @@ class View3D extends React.Component {
         const layersActions = Object.values(layersExports).filter(x => typeof(x) === 'string');
         const mapActions = Object.values(mapExports).filter(x => typeof(x) === 'string');
         const themeActions = Object.values(themeExports).filter(x => typeof(x) === 'string');
+        const localConfigActions = Object.values(localConfigExports).filter(x => typeof(x) === 'string');
         const bookmark = forwardReducer("bookmark", bookmarkActions, "SYNC_BOOKMARK_FROM_PARENT_STORE");
         const display = forwardReducer("display", displayActions, "SYNC_DISPLAY_FROM_PARENT_STORE");
         const layers = forwardReducer("layers", layersActions, "SYNC_LAYERS_FROM_PARENT_STORE");
         const map = forwardReducer("map", mapActions, "SYNC_MAP_FROM_PARENT_STORE");
-        const localConfig = forwardReducer("localConfig", [], "SYNC_LOCAL_CONFIG_FROM_PARENT_STORE");
+        const localConfig = forwardReducer("localConfig", localConfigActions, "SYNC_LOCAL_CONFIG_FROM_PARENT_STORE");
         const theme = forwardReducer("theme", themeActions, "SYNC_THEME_FROM_PARENT_STORE");
         this.store = createStore({display, bookmark, layers, localConfig, map, processNotifications, theme, task, windows});
 
         // Set stored state
-        const storedState = {
+        const startupConfig = {
             ...props.startupState.map3d
         };
         if (props.startupParams.v3d) {
             const values = props.startupParams.v3d.split(",").map(parseFloat).filter(x => !isNaN(x));
             if (values.length >= 6) {
-                storedState.camera = [values[0], values[1], values[2]];
-                storedState.target = [values[3], values[4], values[5]];
-                storedState.personHeight = values[6] ?? 0;
+                startupConfig.camera = [values[0], values[1], values[2]];
+                startupConfig.target = [values[3], values[4], values[5]];
+                startupConfig.personHeight = values[6] ?? 0;
             }
         }
         if (props.startupParams.bl3d !== undefined) {
-            storedState.baseLayer = props.startupParams.bl3d;
+            startupConfig.baseLayer = props.startupParams.bl3d;
         }
 
-        this.state.storedState = storedState;
+        this.state.startupConfig = startupConfig;
     }
     componentDidMount() {
         if (this.props.startupParams.v === "3d") {
@@ -216,8 +231,8 @@ class View3D extends React.Component {
             this.syncParentStore(this.props, true);
         } else if (this.state.enabledState === this.EnabledState.DISABLING && prevState.enabledState !== this.EnabledState.DISABLING) {
             if (this.map3dComponentRef) {
-                this.map3dComponentRef.store3dState().then(storedState => {
-                    this.setState({storedState, enabledState: this.EnabledState.DISABLED}, () => {
+                this.map3dComponentRef.store3dState().then(result => {
+                    this.setState({startupConfig: result.state, enabledState: this.EnabledState.DISABLED}, () => {
                         if (this.pendingViewState !== null) {
                             this.setState({enabledState: this.pendingViewState});
                         }
@@ -230,11 +245,7 @@ class View3D extends React.Component {
             UrlParams.updateParams({v3d: undefined, bl3d: undefined});
             this.map3dComponent = null;
             this.map3dComponentRef = null;
-            this.setState({componentLoaded: false});
-            if (this.firstPersonMarker) {
-                this.props.removeLayer("view3d-firstperson-marker");
-                this.firstPersonMarker = false;
-            }
+            this.setState({componentLoaded: false, fpAzimuth: null});
         }
         // Sync parts of parent store
         this.syncParentStore(prevProps);
@@ -257,7 +268,9 @@ class View3D extends React.Component {
         }
         // Clear stored state when switching away from a theme
         if (prevProps.theme.current && this.props.theme.current !== prevProps.theme.current) {
-            this.setState({storedState: null});
+            this.setState({startupConfig: this.props.theme.current.map3d?.initialView});
+        } else if (!prevProps.theme.current && this.props.theme.current && isEmpty(this.state.startupConfig)) {
+            this.setState({startupConfig: this.props.theme.current.map3d?.initialView});
         }
     }
     syncParentStore(prevProps, force = false) {
@@ -307,7 +320,7 @@ class View3D extends React.Component {
             const pluginsConfig = this.props.viewMode === ViewMode._3DFullscreen ? this.props.localConfig.plugins[device].filter(entry => {
                 return entry.availableIn3D;
             }) : [];
-            return (
+            return [(
                 <ResizeableWindow
                     extraControls={extraControls}
                     fullscreen={this.props.viewMode === ViewMode._3DFullscreen}
@@ -323,6 +336,7 @@ class View3D extends React.Component {
                     onExternalWindowResized={this.redrawScene}
                     onFocusChanged={this.windowFocusChanged}
                     onGeometryChanged={this.onGeometryChanged}
+                    overlayTitleBar
                     splitScreenWhenDocked
                     splitTopAndBottomBar
                     title={LocaleUtils.tr("map3d.title")}
@@ -332,6 +346,7 @@ class View3D extends React.Component {
                             <PluginsContainer className="plugins-container-3d" pluginsConfig={pluginsConfig}>
                                 <Map3D
                                     controlsPosition={this.props.controlsPosition}
+                                    controlsSpeed={{...View3D.defaultProps.controlsSpeed, ...this.props.controlsSpeed}}
                                     defaultColorLayerVisibility={this.props.defaultColorLayerVisibility}
                                     defaultFov={this.props.defaultFov}
                                     defaultPointSize={this.props.defaultPointSize}
@@ -341,10 +356,10 @@ class View3D extends React.Component {
                                     innerRef={this.setRef}
                                     mouseButtons={this.props.mouseButtons}
                                     onCameraChanged={this.onCameraChanged}
-                                    onMapInitialized={this.setupMap}
                                     pluginOptions={this.props.pluginOptions}
                                     plugins3d={this.props.plugins3d}
                                     searchProviders={this.props.searchProviders}
+                                    startupConfig={this.state.startupConfig}
                                     theme={this.props.theme} />
                                 {
                                     this.state.enabledState === this.EnabledState.DISABLING ? (
@@ -357,10 +372,25 @@ class View3D extends React.Component {
                         </Provider>
                     ) : null}
                 </ResizeableWindow>
-            );
+            ),
+            this.state.fpAzimuth !== null && this.renderFPMarker()
+            ];
         }
         return null;
     }
+    renderFPMarker = () => {
+        const imgSrcFlip = [
+            [personIconN, false], [personIconNE, false], [personIconE, false],
+            [personIconSE, false], [personIconS, false],
+            [personIconSE, true], [personIconE, true], [personIconNE, true]
+        ][Math.round(this.state.fpAzimuth / 45) % 8];
+        const style = imgSrcFlip[1] ? {transform: 'scaleX(-1)'} : {};
+        return ReactDOM.createPortal((
+            <div className="view3d-fp-marker">
+                <img className="view3d-fp-marker" src={imgSrcFlip[0]} style={style} />
+            </div>
+        ), this.context);
+    };
     onClose = () => {
         this.props.setViewMode(ViewMode._2D);
     };
@@ -370,7 +400,7 @@ class View3D extends React.Component {
         }
         this.setState({windowDetached: geometry.detached});
     };
-    onCameraChanged = (center, camera, fov) => {
+    onCameraChanged = (center, camera, fov, az) => {
         // Note: If camera pos is NULL, we are in first-person-view
         if (this.state.viewsLocked && this.focusedMap === "map3d") {
             let rotation = undefined;
@@ -386,35 +416,13 @@ class View3D extends React.Component {
                 const bbox = [-0.5 * bboxWidth, 0, 0.5 * bboxWidth, 0];
                 const zoom = MapUtils.getZoomForExtent(bbox, this.props.map.resolutions, this.props.map.size, 0, this.props.map.scales.length - 1);
                 this.props.zoomToPoint(center.slice(0, 2), zoom, this.props.theme.mapCrs, rotation);
-                if (this.firstPersonMarker) {
-                    this.props.removeLayer("view3d-firstperson-cone");
-                    this.firstPersonMarker = false;
+                if (this.state.fpAzimuth !== null) {
+                    this.setState({fpAzimuth: null});
                 }
             } else {
                 this.props.panTo(center.slice(0, 2), this.props.theme.mapCrs, rotation);
-
-                const feature = {
-                    geometry: {
-                        type: 'Point',
-                        coordinates: center.slice(0, 2)
-                    },
-                    crs: this.props.theme.mapCrs,
-                    styleName: 'marker',
-                    styleOptions: {
-                        iconSrc: personIcon
-                    }
-                };
-                const layer = {
-                    id: "view3d-firstperson-marker",
-                    role: LayerRole.MARKER
-                };
-                this.props.addLayerFeatures(layer, [feature], true);
-                this.firstPersonMarker = true;
-
+                this.setState({fpAzimuth: az});
             }
-        } else if (this.firstPersonMarker) {
-            this.props.removeLayer("view3d-firstperson-marker");
-            this.firstPersonMarker = false;
         }
     };
     setRef = (ref) => {
@@ -426,22 +434,7 @@ class View3D extends React.Component {
         }
     };
     setLockViews = () => {
-        this.setState(state => ({viewsLocked: !state.viewsLocked}));
-        if (this.firstPersonMarker) {
-            this.props.removeLayer("view3d-firstperson-marker");
-            this.firstPersonMarker = false;
-        }
-    };
-    setupMap = () => {
-        if (this.map3dComponentRef) {
-            if (!isEmpty(this.state.storedState)) {
-                this.map3dComponentRef.restore3dState(this.state.storedState);
-            } else if (this.props.theme.current.map3d.initialView) {
-                this.map3dComponentRef.restore3dState(this.props.theme.current.map3d.initialView);
-            } else {
-                this.sync2DExtent();
-            }
-        }
+        this.setState(state => ({viewsLocked: !state.viewsLocked, fpAzimuth: null}));
     };
     redrawScene = (ev) => {
         if (this.map3dComponentRef) {
@@ -449,25 +442,25 @@ class View3D extends React.Component {
         }
     };
     trackFocus = (ev) => {
-        const mapEl = document.getElementById("map");
-        const map3dEl = document.getElementById("map3d");
-        if (mapEl?.contains?.(document.activeElement)) {
-            this.focusedMap = "map";
-        } else if (map3dEl?.contains?.(document.activeElement)) {
+        const inContainer = document.activeElement.closest('.plugins-container-3d') !== null;
+        if (inContainer) {
             this.focusedMap = "map3d";
         } else {
-            this.focusedMap = null;
+            this.focusedMap = "map";
+        }
+        if (this.map3dComponentRef) {
+            this.map3dComponentRef.focusedMap = this.focusedMap;
         }
     };
     trackPointerFocus = (ev) => {
-        const mapEl = document.getElementById("map");
-        const map3dEl = document.getElementById("map3d");
-        if (mapEl?.contains?.(ev.target)) {
-            this.focusedMap = "map";
-        } else if (map3dEl?.contains?.(ev.target)) {
+        const inContainer = ev.target.closest('.plugins-container-3d') !== null;
+        if (inContainer) {
             this.focusedMap = "map3d";
         } else {
-            this.focusedMap = null;
+            this.focusedMap = "map";
+        }
+        if (this.map3dComponentRef) {
+            this.map3dComponentRef.focusedMap = this.focusedMap;
         }
     };
 }
@@ -485,8 +478,6 @@ export default (plugins3d) => connect(
         startupParams: state.localConfig.startupParams,
         startupState: state.localConfig.startupState
     }), {
-        addLayerFeatures: addLayerFeatures,
-        removeLayer: removeLayer,
         panTo: panTo,
         zoomToPoint: zoomToPoint,
         setViewMode: setViewMode

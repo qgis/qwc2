@@ -17,12 +17,16 @@ import ConfigUtils from './ConfigUtils';
 import CoordinatesUtils from './CoordinatesUtils';
 import DataServiceExprUtils from './DataServiceExprUtils';
 import LocaleUtils from './LocaleUtils';
+import MiscUtils from './MiscUtils';
 import Request from './Request';
+import ServiceLayerUtils from './ServiceLayerUtils';
 import VectorLayerUtils from './VectorLayerUtils';
+
 
 const LayerUtils = {
     restoreLayerParams(themeLayer, layerConfigs, permalinkLayers, externalLayers) {
         let exploded = LayerUtils.explodeLayers([themeLayer]);
+        const haveWildcard = layerConfigs.find(entry => entry.type === 'wildcard');
         // Restore theme layer configuration
         for (const entry of exploded) {
             const layerConfig = layerConfigs.find(layer => layer.type === 'theme' && layer.name === entry.sublayer.name);
@@ -32,7 +36,7 @@ const LayerUtils = {
                 entry.sublayer.tristate = layerConfig.tristate;
                 entry.sublayer.style = layerConfig.style || entry.sublayer.style;
                 entry.sublayer.omitFromQueryLayers = layerConfig.omitFromQueryLayers;
-            } else {
+            } else if (!haveWildcard) {
                 entry.sublayer.visibility = false;
             }
         }
@@ -41,7 +45,7 @@ const LayerUtils = {
         for (const layerConfig of layerConfigs) {
             if (layerConfig.type === 'separator') {
                 // No point restoring separators
-            } else if (layerConfig.type !== 'theme') {
+            } else if (layerConfig.type !== 'theme' && layerConfig.type !== 'wildcard') {
                 external = external.concat(LayerUtils.createExternalLayerPlaceholder(layerConfig, externalLayers, layerConfig.id));
             }
         }
@@ -52,6 +56,11 @@ const LayerUtils = {
         return layers;
     },
     restoreOrderedLayerParams(themeLayer, layerConfigs, permalinkLayers, externalLayers) {
+        const haveWildcard = layerConfigs.find(entry => entry.type === 'wildcard');
+        if (haveWildcard) {
+            // Restoring ordered layer params with wildcards is somewhat undefined
+            return LayerUtils.restoreLayerParams(themeLayer, layerConfigs, permalinkLayers, externalLayers);
+        }
         const exploded = LayerUtils.explodeLayers([themeLayer]);
         let reordered = [];
         let haveThemeLayer = false;
@@ -307,7 +316,9 @@ const LayerUtils = {
         let visibility = true;
         let tristate = false;
         let omitFromQueryLayers = false;
-        if (entry.endsWith('-')) {
+        if (entry === '*') {
+            return {type: 'wildcard'};
+        } else if (entry.endsWith('-')) {
             omitFromQueryLayers = true;
             entry = entry.slice(0, -1);
         } else if (entry.endsWith('!')) {
@@ -342,6 +353,14 @@ const LayerUtils = {
             name = name.slice(4);
         }
         return {id, type, url: layerUrl, name, opacity, style, visibility, tristate, omitFromQueryLayers};
+    },
+    buildBgLayerUrlParam(layers, opacity, noBgValue = '') {
+        const bgLayer = layers.find(l => l.role === LayerRole.BACKGROUND && l.visibility);
+        if (bgLayer) {
+            return bgLayer.name + (opacity < 255 ? `[${Math.round((255 - opacity) / 255 * 100)}]` : '');
+        } else {
+            return noBgValue;
+        }
     },
     pathEqualOrBelow(parent, child) {
         return isEqual(child.slice(0, parent.length), parent);
@@ -608,6 +627,10 @@ const LayerUtils = {
     },
     layerTreeCount(layer) {
         return isEmpty(layer.sublayers) ? 1 : layer.sublayers.reduce((sum, sublayer) => sum + LayerUtils.layerTreeCount(sublayer), 0);
+    },
+    findLayerWithSublayers(layers, layer) {
+        const sublayers = LayerUtils.getSublayerNames(layer);
+        return layers.find(l => l.type === layer.type && l.url === layer.url && !isEmpty(LayerUtils.getSublayerNames(l).filter(v => sublayers.includes(v))));
     },
     getSublayerNames(layer, toplevel = true, filter = null) {
         return [(toplevel && layer.sublayers) || (filter && !filter(layer)) ? null : layer.name].concat((layer.sublayers || []).reduce((list, sublayer) => {
@@ -1038,6 +1061,16 @@ const LayerUtils = {
         params.STYLES = params.STYLES.reverse().join(",");
         return params;
     },
+    updateDimensions(layer, dimensions) {
+        const newLayer = {...layer};
+        if (layer.name in dimensions) {
+            newLayer.dimensions = dimensions[layer.name];
+        }
+        if (!isEmpty(newLayer.sublayers)) {
+            newLayer.sublayers = newLayer.sublayers.map(sublayer => LayerUtils.updateDimensions(sublayer, dimensions));
+        }
+        return newLayer;
+    },
     getTimeDimensionValues(layer) {
         const result = {
             names: new Set(),
@@ -1283,6 +1316,33 @@ const LayerUtils = {
             metadataRequests.push(new Promise((resolve) => {
                 metadata.translations = deepmerge(LocaleUtils.commonTranslations(), layer.translations || {});
                 resolve();
+            }));
+        }
+        if (layer.type === 'wms' && layer.url && layer.role !== LayerRole.BACKGROUND && ConfigUtils.getConfigProp("dynamicallyQueryLayerDimensions")) {
+            // Re-query capabilities for up-to-date time dimension values
+            const params = {SERVICE: 'WMS', REQUEST: 'GetProjectSettings'};
+            metadataRequests.push(new Promise(resolve => {
+                ServiceLayerUtils.getCapabilities(layer.url, params).then(response => {
+                    const dimensions = {};
+                    const extractDimensionValues = (lyr => {
+                        if (lyr?.Dimension) {
+                            dimensions[lyr.Name] = MiscUtils.ensureArray(lyr.Dimension).map(dim => ({
+                                endFieldName: dim.endFieldName,
+                                fieldName: dim.fieldName,
+                                multiple: dim.multipleValues === 1,
+                                name: dim.name,
+                                units: dim.units,
+                                value: dim['#text']
+                            }));
+                        }
+                        if (lyr?.Layer) {
+                            MiscUtils.ensureArray(lyr.Layer).forEach(extractDimensionValues);
+                        }
+                    });
+                    extractDimensionValues(response?.capabilities?.WMS_Capabilities?.Capability?.Layer);
+                    metadata.dimensions = dimensions;
+                    resolve();
+                });
             }));
         }
         Promise.all(metadataRequests).then(() => {

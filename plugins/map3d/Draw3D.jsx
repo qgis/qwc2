@@ -18,6 +18,7 @@ import Icon from '../../components/Icon';
 import CreateTool3D from '../../components/map3d/drawtool/CreateTool3D';
 import EditTool3D from '../../components/map3d/drawtool/EditTool3D';
 import TaskBar from '../../components/TaskBar';
+import Button from '../../components/widgets/Button';
 import ButtonBar from '../../components/widgets/ButtonBar';
 import {FeatureSnapIndex} from '../../utils/FeatureSnapIndex';
 import LocaleUtils from '../../utils/LocaleUtils';
@@ -100,7 +101,8 @@ class Draw3D extends React.Component {
                 {key: "Pyramid", tooltip: LocaleUtils.tr("draw3d.pyramid"), icon: "pyramid", data: {action: "Create", geomType: "Pyramid"}},
                 {key: "Sphere", tooltip: LocaleUtils.tr("draw3d.sphere"), icon: "sphere", data: {action: "Create", geomType: "Sphere"}},
                 {key: "Cone", tooltip: LocaleUtils.tr("draw3d.cone"), icon: "cone", data: {action: "Create", geomType: "Cone"}}
-            ]
+            ],
+            {key: "Text", tooltip: LocaleUtils.tr("common.text"), icon: "text", data: {action: "Create", geomType: "Text"}}
         ];
         const editButtons = [
             {key: "Pick", tooltip: LocaleUtils.tr("common.pick"), icon: "nodetool", data: {action: "Pick", geomType: null}},
@@ -118,7 +120,7 @@ class Draw3D extends React.Component {
                                     <option key={entry.objectId} value={entry.objectId}>{entry.title}</option>
                                 ))}
                             </select>
-                            <button className="button" onClick={this.createDrawGroup}><Icon icon="plus" /></button>
+                            <Button onClick={this.createDrawGroup}><Icon icon="plus" /></Button>
                         </div>
                     </div>
                     <div className="redlining-groupcontrol">

@@ -480,6 +480,8 @@ def getTheme(config, configItem, result, resultItem):
             resultItem["minSearchScaleDenom"] = configItem["minSearchScaleDenom"]
         elif "minSearchScale" in configItem: # Legacy name
             resultItem["minSearchScaleDenom"] = configItem["minSearchScale"]
+        if configItem.get("addOnly"):
+            resultItem["addOnly"] = True
         if "themeInfoLinks" in configItem:
             resultItem["themeInfoLinks"] = configItem["themeInfoLinks"]
         if "layerTreeHiddenSublayers" in configItem:
@@ -631,7 +633,7 @@ def genThemes(themesConfig):
             "defaultBackgroundLayers": config["defaultBackgroundLayers"] if "defaultBackgroundLayers" in config else [],
             "defaultMapTips": config["defaultMapTips"] if "defaultMapTips" in config else None,
             "defaultLabelProfiles": config["defaultLabelProfiles"] if "defaultLabelProfiles" in config else None,
-            "pluginData": config["themes"]["pluginData"] if "pluginData" in config["themes"] else [],
+            "pluginData": config["themes"]["pluginData"] if "pluginData" in config["themes"] else {},
             "themeInfoLinks": config["themes"]["themeInfoLinks"] if "themeInfoLinks" in config["themes"] else [],
             "externalLayers": config["themes"]["externalLayers"] if "externalLayers" in config["themes"] else [],
             "backgroundLayers": list(map(reformatAttribution, config["themes"]["backgroundLayers"])),

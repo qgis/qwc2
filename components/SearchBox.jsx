@@ -9,7 +9,6 @@
 import React from 'react';
 import {connect} from 'react-redux';
 
-import classnames from 'classnames';
 import isEmpty from 'lodash.isempty';
 import pointInPolygon from 'point-in-polygon';
 import polygonIntersectTest from 'polygon-intersect-test';
@@ -19,7 +18,7 @@ import {v4 as uuidv4} from 'uuid';
 
 import {LayerRole, addLayerFeatures, addThemeSublayer, changeLayerProperty, removeLayer, replacePlaceholderLayer, addLayer} from '../actions/layers';
 import {logAction} from '../actions/logging';
-import {panTo, zoomToExtent, zoomToPoint} from '../actions/map';
+import {zoomToExtent} from '../actions/map';
 import {setCurrentSearchResult} from '../actions/search';
 import {setCurrentTask} from '../actions/task';
 import {setCurrentTheme} from '../actions/theme';
@@ -30,15 +29,16 @@ import CoordinatesUtils from '../utils/CoordinatesUtils';
 import {defaultHighlightStyle} from '../utils/FeatureStyles';
 import LayerUtils from '../utils/LayerUtils';
 import LocaleUtils from '../utils/LocaleUtils';
-import MapUtils from '../utils/MapUtils';
 import MiscUtils from '../utils/MiscUtils';
 import {UrlParams} from '../utils/PermaLinkUtils';
 import Request from '../utils/Request';
 import {FulltextSearch, SearchResultType} from '../utils/SearchProviders';
 import ServiceLayerUtils from '../utils/ServiceLayerUtils';
+import withTooltip from '../utils/Tooltip';
 import VectorLayerUtils from '../utils/VectorLayerUtils';
 import Icon from './Icon';
 import MapSelection from './MapSelection';
+import Button from './widgets/Button';
 import ButtonBar from './widgets/ButtonBar';
 import ComboBox from './widgets/ComboBox';
 import InputContainer from './widgets/InputContainer';
@@ -51,14 +51,13 @@ import './style/SearchBox.css';
 class SearchBox extends React.Component {
     static propTypes = {
         addLayer: PropTypes.func,
-        addLayerFeatures: PropTypes.func,
         addThemeSublayer: PropTypes.func,
         changeLayerProperty: PropTypes.func,
+        clearHighlight: PropTypes.func,
         layers: PropTypes.array,
         logAction: PropTypes.func,
         map: PropTypes.object,
         openExternalUrl: PropTypes.func,
-        panTo: PropTypes.func,
         removeLayer: PropTypes.func,
         replacePlaceholderLayer: PropTypes.func,
         searchOptions: PropTypes.shape({
@@ -81,12 +80,13 @@ class SearchBox extends React.Component {
         setCurrentSearchResult: PropTypes.func,
         setCurrentTask: PropTypes.func,
         setCurrentTheme: PropTypes.func,
+        showHighlight: PropTypes.func,
         showNotification: PropTypes.func,
         startupParams: PropTypes.object,
         theme: PropTypes.object,
         themes: PropTypes.object,
-        zoomToExtent: PropTypes.func,
-        zoomToPoint: PropTypes.func
+        view: PropTypes.string,
+        zoomToExtent: PropTypes.func
     };
     state = {
         searchText: "",
@@ -109,22 +109,31 @@ class SearchBox extends React.Component {
         super(props);
         this.searchBox = null;
         this.searchTimeout = null;
+        this.initialized = false;
+        this.layerTreeTask = props.view === "3D" ? "LayerTree3D" : "LayerTree";
     }
     componentDidUpdate(prevProps, prevState) {
         // Restore highlight from URL as soon as theme is loaded
-        if (this.props.theme && !prevProps.theme) {
-            const hp = this.props.startupParams.hp;
-            const hf = this.props.startupParams.hf;
-            const st = this.props.startupParams.st || this.props.startupParams.ht || "";
-            if (hp && (hf || st)) {
-                this.setState({searchText: st});
-                FulltextSearch.handleHighlightParameters(hp, hf, st, (item, result) => {
-                    this.showResultGeometry(item, result, this.props.startupParams.s);
-                });
-            } else {
-                this.setState({searchText: st}, () => this.startSearch(null, true));
+        if (this.props.theme && !this.initialized) {
+            this.initialized = true;
+            const searchRestored = ConfigUtils.getSessionConfig("searchRestored");
+            // Restore search in 3D view if it is the current fullscreen view, else restore it in the 2D view
+            const inActiveView = (this.props.startupParams.v === "3d" && this.props.view === "3D") || this.props.view === "2D";
+            if (!searchRestored && inActiveView) {
+                ConfigUtils.setSessionConfig("searchRestored", true);
+                const hp = this.props.startupParams.hp;
+                const hf = this.props.startupParams.hf;
+                const st = this.props.startupParams.st || this.props.startupParams.ht || "";
+                if (hp && (hf || st)) {
+                    this.setState({searchText: st});
+                    FulltextSearch.handleHighlightParameters(hp, hf, st, (item, result) => {
+                        this.showResultGeometry(item, result, this.props.startupParams.s);
+                    });
+                } else {
+                    this.setState({searchText: st}, () => this.startSearch(null, true));
+                }
+                UrlParams.updateParams({hp: undefined, hf: undefined, ht: undefined, st: undefined});
             }
-            UrlParams.updateParams({hp: undefined, hf: undefined, ht: undefined, st: undefined});
             this.loadFilterRegions();
         } else if (this.props.theme !== prevProps.theme) {
             this.clear();
@@ -197,9 +206,9 @@ class SearchBox extends React.Component {
                                 <div className="searchbox-filter-options-geometry controlgroup">
                                     <ButtonBar active={this.state.filterGeomType} buttons={filterButtons} onClick={this.setFilterGeomType} />
                                     {searchRegionSelection}
-                                    <button className="button" onClick={this.clearFilter} title={LocaleUtils.tr("common.clear")}>
+                                    <Button onClick={this.clearFilter} title={LocaleUtils.tr("common.clear")}>
                                         <Icon icon="clear" />
-                                    </button>
+                                    </Button>
                                 </div>
                             </td>
                         </tr>
@@ -333,7 +342,7 @@ class SearchBox extends React.Component {
                 } else if (group.resultCount === -1) {
                     moreLabel = LocaleUtils.tr("search.unknownmore");
                 }
-                if ((group.limit ?? null) !== null) {
+                if (moreLabel && (group.limit ?? null) !== null) {
                     moreLabel = (<a href="#" onClick={() => this.loadMore(provider, group)}>{moreLabel}</a>);
                 }
                 if (group.items.length === 0) {
@@ -409,7 +418,7 @@ class SearchBox extends React.Component {
         return (
             <div className="searchbox-result" key={key} onClick={() => this.selectPlaceResult(provider, group, result)}>
                 {result.thumbnail ? (<img className="searchbox-result-thumbnail" onError={(ev) => this.loadFallbackResultImage(ev, group.type)} src={result.thumbnail} />) : null}
-                <span className="searchbox-result-label" dangerouslySetInnerHTML={{__html: MiscUtils.sanitizeHtml(result.text).replace(/<br\s*\/>/ig, ' ')}} title={result.label ?? result.text} />
+                <span className="searchbox-result-label" dangerouslySetInnerHTML={{__html: MiscUtils.sanitizeHtml(result.text).replace(/<br\s*\/>/ig, ' ')}} {...withTooltip(result.label ?? result.text, {}, 'pointer')} />
                 {result.externalLink ? <Icon icon="info-sign" onClick={ev => this.openUrl(ev, result.externalLink, result.target, result.label ?? result.text)} /> : null}
             </div>
         );
@@ -431,9 +440,9 @@ class SearchBox extends React.Component {
         return [(
             <div className="searchbox-result" key={key} onClick={ConfigUtils.getPluginConfig("LayerCatalog")?.cfg?.toggleGroupOnClick && result.sublayers ? toggleLayerGroup : () => selectResult(provider, group, result)} style={{borderLeft: `${level}em solid transparent`}}>
                 {icon}
-                {result.theme ? (<Icon className="searchbox-result-openicon" icon="open" />) : null}
-                <span className="searchbox-result-label" dangerouslySetInnerHTML={{__html: MiscUtils.sanitizeHtml(result.text).replace(/<br\s*\/>/ig, ' ')}} title={result.label ?? result.text} />
-                {result.theme && addThemes ? (<Icon icon="plus" onClick={(ev) => {MiscUtils.killEvent(ev); this.selectLayerResult(provider, group, result); }} title={LocaleUtils.tr("themeswitcher.addtotheme")}/>) : null}
+                {result.theme && !result.theme.addOnly ? (<Icon className="searchbox-result-openicon" icon="open" />) : null}
+                <span className="searchbox-result-label" dangerouslySetInnerHTML={{__html: MiscUtils.sanitizeHtml(result.text).replace(/<br\s*\/>/ig, ' ')}} {...withTooltip(result.label ?? result.text, {}, 'pointer')} />
+                {result.theme && (addThemes || result.theme.addOnly) ? (<Icon icon="plus" onClick={(ev) => {MiscUtils.killEvent(ev); this.selectLayerResult(provider, group, result); }} title={LocaleUtils.tr("themeswitcher.addtotheme")}/>) : null}
                 {this.props.searchOptions.allowAddLayerAsGroup && result.sublayers ? (<Icon icon="group" onClick={(ev) => {MiscUtils.killEvent(ev); this.selectLayerResult(provider, group, result, true); }} title={LocaleUtils.tr("importlayer.asgroup")} />) : null}
                 {result.info ? <Icon icon="info-sign" onClick={(ev) => this.toggleLayerInfo(ev, provider, group, result, key, parent)} /> : null}
                 {result.layer.link ? <Icon className="searchbox-entry-link" icon="info-sign" onClick={ev => this.openUrl(ev, result.layer.link, result.target, result.label ?? result.text)} title={LocaleUtils.tr("layercatalog.openlink")} /> : null}
@@ -452,9 +461,9 @@ class SearchBox extends React.Component {
         return (
             <div className="searchbox-result" key={provider + ":" + group.id + ":" + result.id} onClick={() => this.selectThemeResult(provider, group, result)}>
                 {result.thumbnail ? (<img className="searchbox-result-thumbnail" onError={(ev) => this.loadFallbackResultImage(ev, group.type)} src={result.thumbnail} />) : null}
-                <Icon className="searchbox-result-openicon" icon="open" />
+                {result.theme.addOnly ? null : (<Icon className="searchbox-result-openicon" icon="open" />)}
                 <span className="searchbox-result-label" dangerouslySetInnerHTML={{__html: MiscUtils.sanitizeHtml(result.text).replace(/<br\s*\/>/ig, ' ')}} title={result.label ?? result.text} />
-                {result.theme && addThemes ? (<Icon icon="plus" onClick={(ev) => {MiscUtils.killEvent(ev); this.addThemeLayers(result.layer);}} title={LocaleUtils.tr("themeswitcher.addtotheme")}/>) : null}
+                {result.theme && (addThemes || result.theme.addOnly) ? (<Icon icon="plus" onClick={(ev) => {MiscUtils.killEvent(ev); this.addThemeLayers(result.layer);}} title={LocaleUtils.tr("themeswitcher.addtotheme")}/>) : null}
             </div>
         );
     };
@@ -523,7 +532,7 @@ class SearchBox extends React.Component {
                 this.addExternalLayer(result.layer, asGroup);
             }
             // Show layer tree to notify user that something has happened
-            this.props.setCurrentTask('LayerTree');
+            this.props.setCurrentTask(this.layerTreeTask);
         } else if (this.props.searchProviders[provider].getLayerDefinition) {
             this.props.searchProviders[provider].getLayerDefinition(result, (layer) => {
                 if (layer) {
@@ -535,7 +544,7 @@ class SearchBox extends React.Component {
                         this.addExternalLayer(layer, asGroup);
                     }
                     // Show layer tree to notify user that something has happened
-                    this.props.setCurrentTask('LayerTree');
+                    this.props.setCurrentTask(this.layerTreeTask);
                 }
             }, Request);
         }
@@ -574,9 +583,13 @@ class SearchBox extends React.Component {
         }
     };
     selectThemeResult = (provider, group, result) => {
+        if (result.theme.addOnly) {
+            this.addThemeLayers(result.layer);
+            return;
+        }
         this.props.setCurrentTheme(result.theme, this.props.themes);
         if (this.props.searchOptions.showLayerAfterChangeTheme) {
-            this.props.setCurrentTask('LayerTree');
+            this.props.setCurrentTask(this.layerTreeTask);
         }
     };
     selectTaskResult = (provider, group, result) => {
@@ -662,11 +675,7 @@ class SearchBox extends React.Component {
     };
     render() {
         const placeholder = LocaleUtils.tr("search.placeholder");
-        const filterButtonClasses = classnames({
-            "button": true,
-            "searchbox-filter-button": true,
-            "pressed": this.state.filterOptionsVisible || this.state.selectedProvider || this.state.filterGeometry
-        });
+        const filterActive = this.state.filterOptionsVisible || this.state.selectedProvider || this.state.filterGeometry;
         return [
             (
                 <div className="SearchBox" key="SearchBox">
@@ -681,10 +690,10 @@ class SearchBox extends React.Component {
                         {this.state.pendingSearches.length > 0 ? (<Spinner role="suffix" />) : (<Icon icon="clear" onClick={this.clear} role="suffix" />)}
                     </InputContainer>
                     {this.props.searchOptions.allowSearchFilters ? (
-                        <button className={filterButtonClasses} onClick={() => this.toggleFilterOptions(!this.state.filterOptionsVisible)} title={LocaleUtils.tr("search.filter")}>
+                        <Button className="searchbox-filter-button" onClick={() => this.toggleFilterOptions(!this.state.filterOptionsVisible)} pressed={filterActive} title={LocaleUtils.tr("search.filter")}>
                             <Icon icon="filter" />
                             <Icon icon="chevron-down" />
-                        </button>
+                        </Button>
                     ) : null}
                     {this.renderResultsMenu()}
                     {this.renderFilterOptions()}
@@ -710,9 +719,7 @@ class SearchBox extends React.Component {
         this.setState({filterOptionsVisible: visible});
     };
     searchTextChanged = (text, expandSections = false, provider = null) => {
-        if (this.props.layers.find(layer => layer.id === 'searchselection')) {
-            this.props.removeLayer('searchselection');
-        }
+        this.props.clearHighlight();
         const newState = {searchText: text, expandedLayerGroup: null, activeLayerInfo: null, pendingSearches: [], searchSession: null};
         if (expandSections) {
             newState.collapsedSections = {};
@@ -742,7 +749,7 @@ class SearchBox extends React.Component {
         this.props.setCurrentSearchResult(null);
         this.blur();
         this.setState({searchText: '', searchResults: {}, selectedProvider: '', filterRegionName: "", filterGeometry: null, resultsVisible: false});
-        this.props.removeLayer('searchselection');
+        this.props.clearHighlight();
         UrlParams.updateParams({hp: undefined, hf: undefined, st: undefined});
     };
     startSearch = (provider = null, uniquePlaceResult = false) => {
@@ -763,7 +770,8 @@ class SearchBox extends React.Component {
         this.setState({
             searchResults: {query_text: searchText},
             searchSession: searchSession,
-            pendingSearches: Object.keys(availableProviders)
+            pendingSearches: Object.keys(availableProviders),
+            resultsVisible: true
         });
         const searchParams = {
             mapcrs: this.props.map.projection,
@@ -807,7 +815,6 @@ class SearchBox extends React.Component {
                         }
                     }
                     return {
-                        resultsVisible: true,
                         searchResults: searchResults,
                         pendingSearches: newPendingSearches
                     };
@@ -860,11 +867,7 @@ class SearchBox extends React.Component {
     };
     addThemeLayers = (layer) => {
         // Check if layer is already in the LayerTree
-        const sublayers = LayerUtils.getSublayerNames(layer);
-        const existing = this.props.layers.find(l => {
-            return l.type === layer.type && l.url === layer.url && !isEmpty(LayerUtils.getSublayerNames(l).filter(v => sublayers.includes(v)));
-        });
-        if (existing) {
+        if (LayerUtils.findLayerWithSublayers(this.props.layers, layer)) {
             const existingLayerName = (layer.sublayers || []).length === 1 ? layer.sublayers[0].title : layer.title;
             const text = LocaleUtils.tr("search.existinglayer") + ": " + existingLayerName;
             this.props.showNotification("existinglayer", text);
@@ -878,7 +881,7 @@ class SearchBox extends React.Component {
             this.props.zoomToExtent(layer.bbox.bounds, layer.bbox.crs);
         }
         // Show layer tree to notify user that something has happened
-        this.props.setCurrentTask('LayerTree');
+        this.props.setCurrentTask(this.layerTreeTask);
     };
     showResultGeometry = (item, response, scale = undefined) => {
         // Collect highlight features
@@ -897,10 +900,6 @@ class SearchBox extends React.Component {
         const mapCrs = this.props.map.projection;
         const showMarkers = !response?.hidemarker && this.props.searchOptions.showHighlightMarker;
         const label = (item.label ?? item.text ?? '').replace(/<\/?\w+\s*\/?>/g, '');
-        const layer = {
-            id: "searchselection",
-            role: LayerRole.SELECTION
-        };
         const highlightFeatures = [];
         features.forEach(feature => {
             feature.geometry = VectorLayerUtils.reprojectGeometry(feature.geometry, response.crs ?? mapCrs, mapCrs);
@@ -948,7 +947,7 @@ class SearchBox extends React.Component {
         }
         // Mark first feature as searchmarker
         highlightFeatures[0].id = 'searchmarker';
-        this.props.addLayerFeatures(layer, highlightFeatures, true);
+        this.props.showHighlight(highlightFeatures);
 
         // Zoom to result bbox
         const bbox = response?.bbox ? CoordinatesUtils.reprojectBbox(
@@ -956,24 +955,15 @@ class SearchBox extends React.Component {
         ) : CoordinatesUtils.reprojectBbox(
             item.bbox ?? [item.x, item.y, item.x, item.y], item.crs ?? mapCrs, mapCrs
         );
-        this.zoomToResultBBox(bbox, scale);
-        this.props.setCurrentSearchResult(item);
-    };
-    zoomToResultBBox = (bbox, scale) => {
-        let zoom = 0;
+        let minScale = undefined;
+        let maxScale = undefined;
         if (scale) {
-            zoom = MapUtils.computeZoom(this.props.map.scales, scale);
+            minScale = maxScale = scale;
         } else {
-            const maxZoom = MapUtils.computeZoom(this.props.map.scales, this.props.theme.minSearchScaleDenom || this.props.searchOptions.minScaleDenom);
-            if (bbox[0] !== bbox[2] && bbox[1] !== bbox[3]) {
-                zoom = MapUtils.getZoomForExtent(bbox, this.props.map.resolutions, this.props.map.size, 0, maxZoom);
-            } else {
-                zoom = maxZoom;
-            }
+            maxScale = this.props.theme.minSearchScaleDenom || this.props.searchOptions.minScaleDenom;
         }
-        const x = 0.5 * (bbox[0] + bbox[2]);
-        const y = 0.5 * (bbox[1] + bbox[3]);
-        this.props.zoomToPoint([x, y], zoom, this.props.map.projection);
+        this.props.zoomToExtent(bbox, mapCrs, 0, minScale, maxScale);
+        this.props.setCurrentSearchResult(item);
     };
     openUrl = (ev, url, target, title) => {
         MiscUtils.killEvent(ev);
@@ -985,17 +975,23 @@ class SearchBox extends React.Component {
 }
 
 export default connect(
-    createSelector([state => state, searchProvidersSelector], (state, searchProviders) => ({
+    createSelector([
+        state => state,
+        searchProvidersSelector
+    ], (state, searchProviders) => ({
         map: state.map,
         layers: state.layers.flat,
         theme: state.theme.current,
         themes: state.theme.themes,
         selection: state.selection,
         searchProviders: searchProviders,
-        startupParams: state.localConfig.startupParams
+        startupParams: state.localConfig.startupParams,
+        viewMode: state.display.viewMode
     })), {
         addThemeSublayer: addThemeSublayer,
         addLayer: addLayer,
+        showHighlight: features => addLayerFeatures({id: "searchselection", role: LayerRole.SELECTION}, features, true),
+        clearHighlight: () => removeLayer("searchselection"),
         addLayerFeatures: addLayerFeatures,
         changeLayerProperty: changeLayerProperty,
         removeLayer: removeLayer,
@@ -1003,11 +999,15 @@ export default connect(
         setCurrentSearchResult: setCurrentSearchResult,
         setCurrentTask: setCurrentTask,
         zoomToExtent: zoomToExtent,
-        zoomToPoint: zoomToPoint,
-        panTo: panTo,
         logAction: logAction,
         setCurrentTheme: setCurrentTheme,
         showNotification: showNotification,
         openExternalUrl: openExternalUrl
-    }
+    },
+    // Make ownProps overwrite state/dispatch props
+    (stateProps, dispatchProps, ownProps) => ({
+        ...stateProps,
+        ...dispatchProps,
+        ...ownProps
+    })
 )(SearchBox);

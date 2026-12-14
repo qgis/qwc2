@@ -11,13 +11,14 @@ import {connect} from 'react-redux';
 
 import PropTypes from 'prop-types';
 
-import {addLayerFeatures, LayerRole, removeLayer} from '../actions/layers';
 import ConfigUtils from '../utils/ConfigUtils';
 import CoordinatesUtils from '../utils/CoordinatesUtils';
 import LocaleUtils from '../utils/LocaleUtils';
+import MapUtils from '../utils/MapUtils';
 import VectorLayerUtils from '../utils/VectorLayerUtils';
 import Icon from './Icon';
 import ResizeableWindow from './ResizeableWindow';
+import Button from './widgets/Button';
 import TextInput from './widgets/TextInput';
 
 import './style/NumericInputWindow.css';
@@ -25,13 +26,11 @@ import './style/NumericInputWindow.css';
 
 class NumericInputWindow extends React.Component {
     static propTypes = {
-        addLayerFeatures: PropTypes.func,
         displayCrs: PropTypes.string,
         feature: PropTypes.object,
         mapCrs: PropTypes.string,
         onClose: PropTypes.func,
-        onFeatureChanged: PropTypes.func,
-        removeLayer: PropTypes.func
+        onFeatureChanged: PropTypes.func
     };
     state = {
         highlightedNode: null,
@@ -39,12 +38,16 @@ class NumericInputWindow extends React.Component {
         feature: null,
         geometry: null
     };
+    constructor(props) {
+        super(props);
+        this.sellayer = null;
+    }
     componentDidMount() {
         this.componentDidUpdate({});
     }
     componentDidUpdate(prevProps) {
-        if (prevProps.feature && this.props.feature?.id !== prevProps.feature?.id) {
-            this.props.removeLayer("numericinputselection");
+        if (this.props.feature?.id !== prevProps.feature?.id) {
+            MapUtils.removeUnmanagedLayer(this.sellayer);
         }
     }
     static getDerivedStateFromProps(nextProps, state) {
@@ -105,7 +108,7 @@ class NumericInputWindow extends React.Component {
         );
     };
     onValueChanged = (text, decimals, onChange) => {
-        const number = parseFloat(text);
+        const number = parseFloat(text.replace(",", "."));
         if (!isNaN(number)) {
             const factor = Math.pow(10, decimals);
             onChange(Math.round(number * factor) / factor);
@@ -139,14 +142,14 @@ class NumericInputWindow extends React.Component {
                 <tbody>
                     {coordinates.map((entry, idx) => (
                         <tr key={"coo" + idx} onMouseEnter={() => this.highlightListCoordinate(idx)} onMouseLeave={() => this.clearListCoordinateHighlight(idx)}>
-                            <td><button className="button" onClick={() => this.insertCoordinate(idx)}><Icon icon="plus" /></button></td>
+                            <td><Button onClick={() => this.insertCoordinate(idx)}><Icon icon="plus" /></Button></td>
                             <td><span>x</span></td><td>{this.renderOrdinateInput(coordinates[idx][0], value => this.updateListCoordinate(value, idx, 0))}</td>
                             <td><span>y</span></td><td>{this.renderOrdinateInput(coordinates[idx][1], value => this.updateListCoordinate(value, idx, 1))}</td>
-                            <td><button className="button" onClick={() => this.removeCoordinate(idx)}><Icon icon="trash" /></button></td>
+                            <td><Button onClick={() => this.removeCoordinate(idx)}><Icon icon="trash" /></Button></td>
                         </tr>
                     ))}
                     <tr>
-                        <td><button className="button" onClick={() => this.insertCoordinate(coordinates.length)}><Icon icon="plus" /></button></td>
+                        <td><Button onClick={() => this.insertCoordinate(coordinates.length)}><Icon icon="plus" /></Button></td>
                         <td colSpan="5" />
                     </tr>
                 </tbody>
@@ -190,7 +193,7 @@ class NumericInputWindow extends React.Component {
             newCoordinates.splice(idx, 0, this.computeInsPoint(newCoordinates, idx));
         }
         this.coordinatesChanged(newCoordinates);
-        this.props.removeLayer("numericinputselection");
+        MapUtils.removeUnmanagedLayer(this.sellayer);
     };
     removeCoordinate = (idx) => {
         const newCoordinates = [...this.state.geometry.coordinates];
@@ -201,7 +204,7 @@ class NumericInputWindow extends React.Component {
             newCoordinates.splice(idx, 1);
         }
         this.coordinatesChanged(newCoordinates);
-        this.props.removeLayer("numericinputselection");
+        MapUtils.removeUnmanagedLayer(this.sellayer);
     };
     highlightListCoordinate = (idx, newpoint = null) => {
         const isPolygon = this.state.feature.shape === 'Polygon';
@@ -209,22 +212,19 @@ class NumericInputWindow extends React.Component {
         const point = CoordinatesUtils.reproject(newpoint || (isPolygon ? coordinates[0][idx] : coordinates[idx]), this.state.displayCrs, this.props.mapCrs);
         this.setState({highlightedNode: idx});
         const feature = {
+            id: "marker",
             type: "Feature",
             geometry: {
                 type: "Point",
                 coordinates: point
             }
         };
-        const sellayer = {
-            id: "numericinputselection",
-            role: LayerRole.SELECTION
-        };
-        this.props.addLayerFeatures(sellayer, [feature], true);
+        this.sellayer = MapUtils.addUnmanagedLayer({features: [feature]}, this.sellayer);
     };
     clearListCoordinateHighlight = (idx) => {
         if (this.state.highlightedNode === idx) {
             this.setState({highlightedNode: null});
-            this.props.removeLayer("numericinputselection");
+            MapUtils.removeUnmanagedLayer(this.sellayer);
         }
     };
     renderCircleInputForm = () => {
@@ -324,7 +324,4 @@ class NumericInputWindow extends React.Component {
 export default connect((state) => ({
     displayCrs: state.map.displayCrs,
     mapCrs: state.map.projection
-}), {
-    addLayerFeatures: addLayerFeatures,
-    removeLayer: removeLayer
-})(NumericInputWindow);
+}))(NumericInputWindow);

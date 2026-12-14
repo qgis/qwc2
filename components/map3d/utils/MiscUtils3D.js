@@ -6,14 +6,15 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import {Box3, BufferGeometry, Matrix3, Matrix4, Mesh, Vector2, Vector3} from 'three';
+import {Box3, BufferGeometry, Color, Matrix3, Matrix4, Mesh, Vector2, Vector3} from 'three';
 import {MeshLine, MeshLineMaterial} from 'three.meshline';
 import {CSS2DObject} from "three/addons/renderers/CSS2DRenderer";
 
+import ConfigUtils from '../../../utils/ConfigUtils';
 import convexHull from '../../../utils/QuickHull2D';
 
 
-export function createLabelObject(text, pos, sceneContext, zoffset, yoffset = 0) {
+export function createLabelObject(text, pos, sceneContext, offset, parentObject = null) {
     const labelEl = document.createElement("span");
     labelEl.className = "map3d-object-label";
     if (text.startsWith("<")) {
@@ -21,20 +22,38 @@ export function createLabelObject(text, pos, sceneContext, zoffset, yoffset = 0)
     } else {
         labelEl.textContent = text;
     }
+    const labelStyle = parentObject?.userData?.labelStyle || {};
+    if (labelStyle.textSize) {
+        labelEl.style.fontSize = `${labelStyle.textSize}pt`;
+    }
+    if (labelStyle.textColor) {
+        labelEl.style.color = `rgb(${labelStyle.textColor.join(",")})`;
+    }
+    if (labelStyle.bgColor) {
+        labelEl.style.backgroundColor = `rgb(${labelStyle.bgColor.join(",")})`;
+    }
+    if (labelStyle.outlineColor) {
+        labelEl.style.borderColor = `rgb(${labelStyle.outlineColor.join(",")})`;
+    }
     const labelObject = new CSS2DObject(labelEl);
-    labelObject.position.set(pos.x, pos.y + yoffset, pos.z + zoffset);
+    labelObject.position.set(pos.x, pos.y, pos.z + offset);
     labelObject.updateMatrixWorld();
     // Leader line
+    const style = getComputedStyle(sceneContext.scene.viewport);
+    const leaderLineColor = labelEl.style.backgroundColor || style.getPropertyValue('--label-3d-leaderline-color').trim();
+    const leaderLineWidth = parseFloat(style.getPropertyValue('--label-3d-leaderline-width').trim()) ?? 2;
+
     const linegeom = new MeshLine();
-    linegeom.setGeometry(new BufferGeometry().setFromPoints([new Vector3(0, -yoffset, -zoffset), new Vector3(0, 0, 0)]));
+    linegeom.setGeometry(new BufferGeometry().setFromPoints([new Vector3(0, 0, 0), new Vector3(0, 0, -offset)]));
     const resolution = new Vector2(sceneContext.scene.view.width, sceneContext.scene.view.height);
-    const linemat = new MeshLineMaterial({color: 0x3988C4, resolution: resolution, lineWidth: 2, sizeAttenuation: 0});
+    const linemat = new MeshLineMaterial({color: new Color(leaderLineColor), resolution: resolution, lineWidth: leaderLineWidth, sizeAttenuation: 0});
     const linemesh = new Mesh(linegeom, linemat);
     labelObject.add(linemesh);
     linemesh.updateMatrixWorld();
     labelObject.userData.sceneResizeCallback = ({width, height}) => {
         linemat.resolution.set(width, height);
     };
+    labelObject.userData.offset = offset;
     sceneContext.scene.view.addEventListener('view-resized', labelObject.userData.sceneResizeCallback);
     return labelObject;
 }
@@ -43,7 +62,8 @@ export function updateObjectLabel(sceneObject, sceneContext) {
     let labelObject = sceneObject.children.find(child => child.isCSS2DObject);
     if (sceneObject.userData.label) {
         if (!labelObject) {
-            labelObject = createLabelObject(sceneObject.userData.label, new Vector3(0, 0, 0), sceneContext, sceneObject.userData.labelOffset ?? 50);
+            const defaultLabelOffset = ConfigUtils.getPluginConfig("View3D")?.cfg?.defaultLabelOffset ?? 80;
+            labelObject = createLabelObject(sceneObject.userData.label, new Vector3(0, 0, 0), sceneContext, sceneObject.userData.labelOffset ?? defaultLabelOffset, sceneObject);
             sceneObject.add(labelObject);
             sceneObject.updateMatrixWorld();
             labelObject.userData.removeCallback = () => {
@@ -53,6 +73,33 @@ export function updateObjectLabel(sceneObject, sceneContext) {
             sceneObject.addEventListener('removed', labelObject.userData.removeCallback);
         } else {
             labelObject.element.textContent = sceneObject.userData.label;
+            const labelStyle = sceneObject.userData?.labelStyle || {};
+            if (labelStyle.textSize) {
+                labelObject.element.style.fontSize = `${labelStyle.textSize}pt`;
+            }
+            if (labelStyle.textColor) {
+                labelObject.element.style.color = `rgb(${labelStyle.textColor.join(",")})`;
+            }
+            if (labelStyle.bgColor) {
+                labelObject.element.style.backgroundColor = `rgb(${labelStyle.bgColor.join(",")})`;
+                labelObject.children[0].material.color = new Color(labelObject.element.style.backgroundColor);
+            }
+            if (labelStyle.outlineColor) {
+                labelObject.element.style.borderColor = `rgb(${labelStyle.outlineColor.join(",")})`;
+            }
+            if (sceneObject.userData.labelOffset !== undefined && sceneObject.userData.labelOffset !== labelObject.userData.offset) {
+                labelObject.position.z += sceneObject.userData.labelOffset - labelObject.userData.offset;
+                labelObject.userData.offset = sceneObject.userData.labelOffset;
+                labelObject.children[0].geometry.setGeometry(
+                    new BufferGeometry().setFromPoints([
+                        new Vector3(0, 0, 0),
+                        new Vector3(0, 0, -sceneObject.userData.labelOffset)
+                    ])
+                );
+                labelObject.updateMatrixWorld(true);
+            }
+            labelObject.children[0].visible = sceneObject.userData.labelLeaderLine ?? true;
+            sceneContext.scene.notifyChange(labelObject);
         }
     } else if (labelObject) {
         sceneObject.removeEventListener('removed', labelObject.userData.removeCallback);

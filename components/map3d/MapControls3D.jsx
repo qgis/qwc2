@@ -31,6 +31,7 @@ class MapControls3D extends React.Component {
     static propTypes = {
         children: PropTypes.oneOfType([PropTypes.node, PropTypes.func]),
         controlsPosition: PropTypes.string,
+        controlsSpeed: PropTypes.object,
         currentTask: PropTypes.string,
         mouseButtons: PropTypes.object,
         onCameraChanged: PropTypes.func,
@@ -194,42 +195,49 @@ class MapControls3D extends React.Component {
         this.setViewToExtent(bounds);
     };
     setViewToExtent = (bounds, angle = 0) => {
-        this.leaveFirstPerson();
-
-        const fov = CAMERA_FOV / 180 * Math.PI;
-        const cameraHeight = (bounds[2] - bounds[0]) / (2 * Math.tan(fov / 2));
-
         const center = {
             x: 0.5 * (bounds[0] + bounds[2]),
             y: 0.5 * (bounds[1] + bounds[3])
         };
-        const camerapos = new Vector3(center.x, center.y, cameraHeight);
-        const target = new Vector3(center.x, center.y, 0);
-        const h = this.props.sceneContext.getTerrainHeightFromMap([center.x, center.y]);
-        // Fall back to getTerrainHeightFromDTM if map is not yet loaded
-        if (h === undefined) {
-            this.props.sceneContext.getTerrainHeightFromDTM([center.x, center.y]).then(h2 =>  {
-                camerapos.z += h2;
-                target.z += h2;
-                this.controls.animateTo(camerapos, target, angle);
-            });
+        if (this.state.firstPerson) {
+            // Center FP camera to bounds center
+            this.fpcontrols.panTo(center.x, center.y);
         } else {
-            camerapos.z += h;
-            target.z += h;
-            this.controls.animateTo(camerapos, target, angle);
+            this.leaveFirstPerson();
+
+            const fov = CAMERA_FOV / 180 * Math.PI;
+            const cameraHeight = (bounds[2] - bounds[0]) / (2 * Math.tan(fov / 2));
+
+            const camerapos = new Vector3(center.x, center.y, cameraHeight);
+            const target = new Vector3(center.x, center.y, 0);
+            const h = this.props.sceneContext.getTerrainHeightFromMap([center.x, center.y]);
+            // Fall back to getTerrainHeightFromDTM if map is not yet loaded
+            if (h === undefined) {
+                this.props.sceneContext.getTerrainHeightFromDTM([center.x, center.y]).then(h2 =>  {
+                    camerapos.z += h2;
+                    target.z += h2;
+                    this.controls.animateTo(camerapos, target, angle);
+                });
+            } else {
+                camerapos.z += h;
+                target.z += h;
+                this.controls.animateTo(camerapos, target, angle);
+            }
         }
     };
     pan = (ev, dx, dy) => {
+        const k = this.props.controlsSpeed?.pan ?? 1;
         const panInterval = setInterval(() => {
-            this.props.sceneContext.scene.view.controls.panView(dx, dy);
+            this.props.sceneContext.scene.view.controls.panView(dx * k, dy * k);
         }, 50);
         ev.view.addEventListener('pointerup', () => {
             clearInterval(panInterval);
         }, {once: true});
     };
     tilt = (ev, azimuth, polar) => {
+        const k = this.props.controlsSpeed?.tilt ?? 1;
         const tiltInterval = setInterval(() => {
-            this.props.sceneContext.scene.view.controls.tiltView(azimuth, polar);
+            this.props.sceneContext.scene.view.controls.tiltView(azimuth * k, polar * k);
         }, 50);
         ev.view.addEventListener('pointerup', () => {
             clearInterval(tiltInterval);
@@ -251,7 +259,7 @@ class MapControls3D extends React.Component {
         const zoomInterval = setInterval(() => {
             const camerapos = this.props.sceneContext.scene.view.camera.position;
             const target = this.controls.target;
-            const k = Math.min(150, Math.sqrt(target.distanceTo(camerapos)));
+            const k = Math.min(150, Math.sqrt(target.distanceTo(camerapos))) * (this.props.controlsSpeed?.zoom ?? 1);
             this.props.sceneContext.scene.view.controls.zoomView(delta * k);
         }, 50);
         ev.view.addEventListener('pointerup', () => {
@@ -269,7 +277,8 @@ class MapControls3D extends React.Component {
         const lkat = this.fpcontrols.lookAt;
         const h = this.fpcontrols.personHeight;
         UrlParams.updateParams({v3d: [cpos.x, cpos.y, cpos.z, lkat.x, lkat.y, lkat.z, h].map(v => v.toFixed(1)).join(",")});
-        this.props.onCameraChanged([cpos.x, cpos.y, cpos.z], null);
+        const az = ((-this.fpcontrols.getAzimuthalAngle() * 180 / Math.PI) % 360 + 360) % 360;
+        this.props.onCameraChanged([cpos.x, cpos.y, cpos.z], null, CAMERA_FOV, az);
     };
     restoreView = (viewState) => {
         if (viewState.camera && viewState.target) {

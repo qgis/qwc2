@@ -157,7 +157,7 @@ class AppContainerComponent extends React.Component {
     };
 
     render() {
-        const device = ConfigUtils.isMobile() ? 'mobile' : 'desktop';
+        const device = ConfigUtils.deviceType();
         const pluginsConf = this.props.localConfig.plugins[device];
         const rootClass = "qwc-root " + (this.props.embedded ? "qwc-root-embedded" : "qwc-root-toplevel");
         return (
@@ -266,6 +266,12 @@ export default class StandardApp extends React.Component {
             const mobileConfig = [
                 ...(config.plugins.mobile || []), ...(window.QWC2PluginConfig?.mobile || [])
             ].reduce(renameTaskButtons, {});
+            const phoneConfig = [
+                ...(config.plugins.phone || []), ...(window.QWC2PluginConfig?.phone || [])
+            ].reduce(renameTaskButtons, {});
+            const tabletConfig = [
+                ...(config.plugins.tablet || []), ...(window.QWC2PluginConfig?.tablet || [])
+            ].reduce(renameTaskButtons, {});
 
             const completePluginConfig = (pluginConfig) => {
                 return Object.entries(pluginConfig).map(([key, entry]) => {
@@ -284,11 +290,22 @@ export default class StandardApp extends React.Component {
                 });
             };
             config.plugins.desktop = completePluginConfig(deepmerge(commonConfig, desktopConfig));
-            config.plugins.mobile = completePluginConfig(deepmerge(commonConfig, mobileConfig));
+            const mergedMobileConfig = deepmerge(commonConfig, mobileConfig);
+            config.plugins.phone = completePluginConfig(deepmerge(mergedMobileConfig, phoneConfig));
+            config.plugins.tablet = completePluginConfig(deepmerge(mergedMobileConfig, tabletConfig));
             delete config.plugins.common;
+            delete config.plugins.mobile;
 
-            // Set isMobile
-            config.isMobile = isMobile(window.navigator).any;
+            // Set isMobile / deviceType
+            const isMobileResult = isMobile(window.navigator);
+            config.isMobile = isMobileResult.any;
+            if (isMobileResult.tablet) {
+                config.deviceType = 'tablet';
+            } else if (isMobileResult.phone) {
+                config.deviceType = 'phone';
+            } else {
+                config.deviceType = 'desktop';
+            }
 
             // Add projections from config
             for (const proj of config.projections || []) {

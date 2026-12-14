@@ -79,6 +79,7 @@ function identifyRequestParams(layer, queryLayers, projection, params) {
             info_format: format,
             with_geometry: true,
             with_maptip: false,
+            WMS_PRECISION: CoordinatesUtils.getUnits(projection) === 'degrees' ? 5 : 1,
             with_htmlcontent: true,
             ...layer.dimensionValues,
             ...cleanParams
@@ -396,7 +397,7 @@ const IdentifyUtils = {
         const result = {};
         (response.features || []).map(feature => {
             // qwc-ogc-service returns layername/layertitle, QGIS returns id=<layername>.<id>
-            const idparts = feature.id.split('.').reverse();
+            const idparts = feature.id ? feature.id.split('.').reverse() : [];
             const layername = feature.layername ?? idparts[1] ?? layer.name;
             const layertitle = feature.layertitle ?? idparts[1] ?? layer.title;
 

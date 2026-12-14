@@ -27,6 +27,7 @@ import ResizeableWindow from '../components/ResizeableWindow';
 import FixedTimeline from '../components/timeline/FixedTimeline';
 import InfiniteTimeline from '../components/timeline/InfiniteTimeline';
 import TimelineFeaturesSlider from '../components/timeline/TimelineFeaturesSlider';
+import Button from '../components/widgets/Button';
 import ButtonBar from '../components/widgets/ButtonBar';
 import NumberInput from '../components/widgets/NumberInput';
 import ToggleSwitch from '../components/widgets/ToggleSwitch';
@@ -118,10 +119,10 @@ class TimeManager extends React.Component {
         filter: PropTypes.object,
         /** Default window geometry with size, position and docking status. Positive position values (including '0') are related to top (InitialY) and left (InitialX), negative values (including '-0') to bottom (InitialY) and right (InitialX). */
         geometry: PropTypes.shape({
-            initialWidth: PropTypes.number,
-            initialHeight: PropTypes.number,
-            initialX: PropTypes.number,
-            initialY: PropTypes.number,
+            initialWidth: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialX: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialY: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
             initiallyDocked: PropTypes.bool
         }),
         layerVisibilities: PropTypes.object,
@@ -455,15 +456,15 @@ class TimeManager extends React.Component {
                         ) : null}
                     </div>
                     <div className="time-manager-options-menubutton">
-                        <button className={"button" + (this.state.settingsPopup ? " pressed" : "")} onClick={() => this.setState((state) => ({settingsPopup: !state.settingsPopup}))}>
+                        <Button onClick={() => this.setState((state) => ({settingsPopup: !state.settingsPopup}))} pressed={this.state.settingsPopup}>
                             <Icon icon="cog" />
-                        </button>
+                        </Button>
                         {this.state.settingsPopup ? options : null}
                     </div>
                 </div>
                 {filterActive ? (
                     <div className="time-manager-filter-warning">
-                        <Icon icon="warning" /> {LocaleUtils.tr("timemanager.filterwarning")} <button className="button" onClick={() => this.props.setCurrentTask("MapFilter")} type="button">{LocaleUtils.tr("common.edit")}</button>
+                        <Icon icon="warning" /> {LocaleUtils.tr("timemanager.filterwarning")} <Button onClick={() => this.props.setCurrentTask("MapFilter")}>{LocaleUtils.tr("common.edit")}</Button>
                     </div>
                 ) : null}
                 <div className="time-manager-timeline">

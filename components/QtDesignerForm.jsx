@@ -14,15 +14,16 @@ import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
 import {v4 as uuidv4} from 'uuid';
 
-import {LayerRole, addLayerFeatures, removeLayer} from '../actions/layers';
 import ConfigUtils from '../utils/ConfigUtils';
 import {parseExpression} from '../utils/EditingUtils';
 import LocaleUtils from '../utils/LocaleUtils';
+import MapUtils from '../utils/MapUtils';
 import MiscUtils from '../utils/MiscUtils';
 import Request from '../utils/Request';
 import EditComboField from './EditComboField';
 import EditUploadField from './EditUploadField';
 import Icon from './Icon';
+import Button from './widgets/Button';
 import ButtonBar from './widgets/ButtonBar';
 import DateTimeInput from './widgets/DateTimeInput';
 import ListInput from './widgets/ListInput';
@@ -58,7 +59,6 @@ const vFitWidgets = ["QLabel", "QCheckBox", "QRadioButton", "Line", "QDateTimeEd
 
 class QtDesignerForm extends React.Component {
     static propTypes = {
-        addLayerFeatures: PropTypes.func,
         addRelationRecord: PropTypes.func,
         editConfig: PropTypes.object,
         editConfigs: PropTypes.object,
@@ -70,7 +70,6 @@ class QtDesignerForm extends React.Component {
         mapCrs: PropTypes.string,
         mapPrefix: PropTypes.string,
         readOnly: PropTypes.bool,
-        removeLayer: PropTypes.func,
         removeRelationRecord: PropTypes.func,
         reorderRelationRecord: PropTypes.func,
         report: PropTypes.bool,
@@ -96,14 +95,14 @@ class QtDesignerForm extends React.Component {
         super(props);
         this.state = QtDesignerForm.defaultState;
         this.form = null;
-        this.highlightLayerId = uuidv4();
-        this.highlightedFeature = null;
+        this.highlightId = null;
+        this.highlight = null;
     }
     componentDidMount() {
         this.componentDidUpdate({});
     }
     componentWillUnmount() {
-        this.props.removeLayer(this.highlightLayerId);
+        MapUtils.removeUnmanagedLayer(this.highlight);
     }
     componentDidUpdate(prevProps) {
         // Query form
@@ -333,11 +332,11 @@ class QtDesignerForm extends React.Component {
             return (
                 <widget.component
                     addRelationRecord={this.props.addRelationRecord} constraints={constraints}
-                    editConfigs={this.props.editConfigs} feature={this.props.feature}
-                    iface={this.props.iface} mapPrefix={this.props.mapPrefix}
-                    name={elname} onChange={(val, fieldName) => updateField(fieldName ?? widget.name, val)}
+                    editConfigs={this.props.editConfigs} editRelationRecord={this.props.editRelationRecord}
+                    feature={this.props.feature} iface={this.props.iface} mapPrefix={this.props.mapPrefix}
+                    name={elname} onChange={(val, fieldName, flagChanged = true) => updateField(fieldName ?? widget.name, val, flagChanged)}
                     readOnly={this.props.readOnly} removeRelationRecord={this.props.removeRelationRecord}
-                    reorderRelationRecord={this.props.reorderRelationRecord}
+                    reorderRelationRecord={this.props.reorderRelationRecord} switchEditContext={this.props.switchEditContext}
                     updateRelationField={this.props.updateRelationField} widget={widget} {...widget.props} />
             );
         } else if (widget.class === "QLabel") {
@@ -536,7 +535,7 @@ class QtDesignerForm extends React.Component {
             }
         } else if (widget.class === "QPushButton") {
             if (widget.name.startsWith("btn__") && widget.onClick) {
-                return (<button className="button" disabled={constraints.readOnly} onClick={() => widget.onClick(this.props.setFormBusy)} type="button">{widget.property.text}</button>);
+                return (<Button disabled={constraints.readOnly} onClick={() => widget.onClick(this.props.setFormBusy)}>{widget.property.text}</Button>);
             } else if (widget.name.startsWith("featurelink__")) {
                 const parts = widget.name.split("__");
                 // featurelink__layer__attrname
@@ -551,19 +550,19 @@ class QtDesignerForm extends React.Component {
                         const dataset = this.props.mapPrefix + "." + rellayer;
                         return (
                             <div className="qt-designer-form-featurelink-buttons">
-                                <button className="button" onClick={() => this.props.editRelationRecord(dataset, index)} onMouseEnter={() => this.setHighlight(dataset + ":" + index, feature)} onMouseLeave={() => this.clearHighlight(dataset + ":" + index)} type="button">
+                                <Button onClick={() => this.props.editRelationRecord(dataset, index)} onMouseEnter={() => this.setHighlight(dataset + ":" + index, feature)} onMouseLeave={() => this.clearHighlight(dataset + ":" + index)}>
                                     <Icon icon="editing" /><span>{String(value ?? "")}</span>
-                                </button>
+                                </Button>
                             </div>
                         );
                     } else {
                         if (value !== null) {
                             return (
                                 <div className="qt-designer-form-featurelink-buttons">
-                                    <button className="button" onClick={() => this.props.switchEditContext('Edit', layer, value, (f) => updateField(attrname, f.id))} onMouseEnter={() => this.setHighlight(layer + ":" + feature.id, feature)} onMouseLeave={() => this.clearHighlight(layer + ":" + feature.id)} type="button">
+                                    <Button onClick={() => this.props.switchEditContext('Edit', layer, value, (f) => updateField(attrname, f.id))} onMouseEnter={() => this.setHighlight(layer + ":" + feature.id, feature)} onMouseLeave={() => this.clearHighlight(layer + ":" + feature.id)}>
                                         <Icon icon="editing" /><span>{String(value ?? "")}</span>
-                                    </button>
-                                    <button className="button qt-designer-form-featurelink-clear" onClick={() => updateField(attrname, null)} type="button"><Icon icon="clear" /></button>
+                                    </Button>
+                                    <Button className="qt-designer-form-featurelink-clear" onClick={() => updateField(attrname, null)}><Icon icon="clear" /></Button>
                                 </div>
                             );
                         } else {
@@ -693,8 +692,8 @@ class QtDesignerForm extends React.Component {
                 {!this.props.readOnly && editPermissions.creatable !== false && editPermissions.geomreadonly !== true ? (
                     <ButtonBar buttons={addButtons} onClick={this.addRelationRecordAction} />
                 ) : null}
-                <div className="qt-designer-widget-relation-resize-border" onPointerDown={this.startRelationTableResize} />
-                <div className="qt-designer-widget-relation-resize-handle" onPointerDown={this.startRelationTableResize} />
+                <div className="qt-designer-widget-relation-resize-border" onPointerDown={MiscUtils.startElementHeightResize} />
+                <div className="qt-designer-widget-relation-resize-handle" onPointerDown={MiscUtils.startElementHeightResize} />
             </div>
         );
     };
@@ -717,31 +716,6 @@ class QtDesignerForm extends React.Component {
         } else if (key === "Cancel") {
             this.setState({relationAddPressed: null});
         }
-    };
-    startRelationTableResize = (ev) => {
-        const container = ev.target.parentElement;
-        if (!container) {
-            return;
-        }
-        // Drop max-height as soon as a manual height is set
-        const startHeight = container.offsetHeight;
-        container.style.height = container.offsetHeight + 'px';
-        container.style.maxHeight = 'initial';
-        const startMouseY = ev.clientY;
-        const resizeInput = (event) => {
-            container.style.height = Math.max(MiscUtils.convertEmToPx(2.5), (startHeight + (event.clientY - startMouseY))) + 'px';
-        };
-        const eventShield = ev.view.document.createElement("div");
-        eventShield.className = '__event_shield';
-        const shieldParent = MiscUtils.appContainer(ev.target);
-        shieldParent.classList.add('nsresizing');
-        shieldParent.appendChild(eventShield);
-        ev.view.addEventListener("pointermove", resizeInput);
-        ev.view.addEventListener("pointerup", () => {
-            eventShield.remove();
-            shieldParent.classList.remove('nsresizing');
-            ev.view.removeEventListener("pointermove", resizeInput);
-        }, {once: true});
     };
     groupOrName = (widget) => {
         return widget.attribute && widget.attribute.buttonGroup ? widget.attribute.buttonGroup._ : widget.name;
@@ -904,17 +878,13 @@ class QtDesignerForm extends React.Component {
         return this.props.translations?.layers?.[layerName]?.fields?.[fieldName] ?? fieldName;
     };
     setHighlight = (key, feature) => {
-        this.highlightedFeature = key;
-        const layer = {
-            id: this.highlightLayerId,
-            role: LayerRole.SELECTION
-        };
-        this.props.addLayerFeatures(layer, [feature], true);
+        this.highlightId = key;
+        this.highlight = MapUtils.addUnmanagedLayer({features: [feature]}, this.highlight);
     };
     clearHighlight = (key) => {
-        if (this.highlightedFeature === key) {
-            this.highlightedFeature = null;
-            this.props.removeLayer(this.highlightLayerId);
+        if (this.highlightId === key) {
+            this.highlightId = null;
+            MapUtils.removeUnmanagedLayer(this.highlight);
         }
     };
 }
@@ -922,7 +892,4 @@ class QtDesignerForm extends React.Component {
 export default connect((state) => ({
     locale: state.locale.current,
     editConfigs: state.layers.editConfigs
-}), {
-    addLayerFeatures: addLayerFeatures,
-    removeLayer: removeLayer
-})(QtDesignerForm);
+}))(QtDesignerForm);

@@ -16,13 +16,14 @@ import JSZip from 'jszip';
 import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
 
-import {LayerRole, addLayerFeatures, clearLayer} from '../actions/layers';
+import {LayerRole} from '../actions/layers';
 import {setSnappingConfig} from '../actions/map';
 import Icon from '../components/Icon';
 import PickFeature from '../components/PickFeature';
 import PrintSelection from '../components/PrintSelection';
 import ResizeableWindow from '../components/ResizeableWindow';
 import SideBar from '../components/SideBar';
+import Button from '../components/widgets/Button';
 import EditableSelect from '../components/widgets/EditableSelect';
 import InputContainer from '../components/widgets/InputContainer';
 import NumberInput from '../components/widgets/NumberInput';
@@ -32,6 +33,7 @@ import ConfigUtils from '../utils/ConfigUtils';
 import CoordinatesUtils from '../utils/CoordinatesUtils';
 import LayerUtils from '../utils/LayerUtils';
 import LocaleUtils from '../utils/LocaleUtils';
+import MapUtils from '../utils/MapUtils';
 import MiscUtils from '../utils/MiscUtils';
 import Request from '../utils/Request';
 import VectorLayerUtils from '../utils/VectorLayerUtils';
@@ -47,10 +49,8 @@ import './style/Print.css';
 class Print extends React.Component {
     static propTypes = {
         active: PropTypes.bool,
-        addLayerFeatures: PropTypes.func,
         /** Whether to allow GeoPDF export. Requires QGIS Server 3.32 or newer. */
         allowGeoPdfExport: PropTypes.bool,
-        clearLayer: PropTypes.func,
         /** The default print dpi.  */
         defaultDpi: PropTypes.number,
         /** The factor to apply to the map scale to determine the initial print map scale.  */
@@ -129,7 +129,9 @@ class Print extends React.Component {
         downloadMode: "onepdf",
         printSeriesEnabled: false,
         printSeriesOverlap: 0,
-        printSeriesSelected: []
+        printSeriesSelected: [],
+        printSeriesRows: 5,
+        printSeriesCols: 5
     };
     constructor(props) {
         super(props);
@@ -137,6 +139,7 @@ class Print extends React.Component {
         this.state.grid = props.gridInitiallyEnabled;
         this.state.dpi = props.defaultDpi;
         this.state.selectedFormat = props.formats[0];
+        this.atlasSelection = null;
     }
     componentDidUpdate(prevProps, prevState) {
         if (prevProps.theme !== this.props.theme) {
@@ -157,14 +160,9 @@ class Print extends React.Component {
         }
         if (this.state.atlasFeatures !== prevState.atlasFeatures) {
             if (!isEmpty(this.state.atlasFeatures)) {
-                const layer = {
-                    id: "print-pick-selection",
-                    role: LayerRole.SELECTION,
-                    skipPrint: true
-                };
-                this.props.addLayerFeatures(layer, this.state.atlasFeatures, true);
+                this.atlasSelection = MapUtils.addUnmanagedLayer({features: this.state.atlasFeatures}, this.atlasSelection);
             } else if (!isEmpty(prevState.atlasFeatures)) {
-                this.props.clearLayer("print-pick-selection");
+                MapUtils.removeUnmanagedLayer(this.atlasSelection);
             }
         }
         if (this.state.printSeriesEnabled && this.state.selectedFormat !== 'application/pdf') {
@@ -370,6 +368,18 @@ class Print extends React.Component {
                         ) : null}
                         {this.state.printSeriesEnabled ? (
                             <tr>
+                                <td>{LocaleUtils.tr("print.seriesgrid")}</td>
+                                <td>
+                                    <div className="print-series-grid-input">
+                                        <NumberInput decimals={0} max={10} min={1} mobile onChange={rows => this.setState({printSeriesRows: rows | 1})} step={2} value={this.state.printSeriesRows} />
+                                        &#10005;
+                                        <NumberInput decimals={0} max={10} min={1} mobile onChange={cols => this.setState({printSeriesCols: cols | 1})} step={2} value={this.state.printSeriesCols} />
+                                    </div>
+                                </td>
+                            </tr>
+                        ) : null}
+                        {this.state.printSeriesEnabled ? (
+                            <tr>
                                 <td>{LocaleUtils.tr("print.overlap")}</td>
                                 <td>
                                     <InputContainer>
@@ -426,9 +436,9 @@ class Print extends React.Component {
                         {resolutionInput}
                     </div>
                     <div className="button-bar">
-                        <button className="button" disabled={this.state.printing} type="submit">
+                        <Button disabled={this.state.printing} type="submit">
                             {this.state.printing ? (<span className="print-wait"><Spinner /> {LocaleUtils.tr("common.wait")}</span>) : LocaleUtils.tr("print.submit")}
-                        </button>
+                        </Button>
                     </div>
                 </form>
             </div>
@@ -509,8 +519,10 @@ class Print extends React.Component {
                 geometryChanged={this.geometryChanged}
                 key="PrintSelection"
                 printSeriesChanged={this.printSeriesChanged}
+                printSeriesCols={this.state.printSeriesCols}
                 printSeriesEnabled={this.props.displayPrintSeries && this.state.printSeriesEnabled}
                 printSeriesOverlap={this.state.printSeriesOverlap / 100}
+                printSeriesRows={this.state.printSeriesRows}
                 printSeriesSelected={this.state.printSeriesSelected}
                 rotation={this.state.rotation}
                 scale={this.state.scale}
@@ -917,7 +929,5 @@ const selector = (state) => ({
 });
 
 export default connect(selector, {
-    addLayerFeatures: addLayerFeatures,
-    clearLayer: clearLayer,
     setSnappingConfig: setSnappingConfig
 })(Print);

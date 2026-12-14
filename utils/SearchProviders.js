@@ -7,6 +7,7 @@
  */
 
 
+import {remove as removeDiacritics} from 'diacritics';
 import yaml from 'js-yaml';
 import polygonIntersectTest from 'polygon-intersect-test';
 
@@ -511,9 +512,43 @@ export class FulltextSearch {
     }
 }
 
+export class TaskSearchProvider {
+    static search(searchText, searchParams, callback, allowedMenuItems) {
+        const filter = new RegExp(removeDiacritics(searchText).replace(/[-[\]/{}()*+?.\\^$|]/g, "\\$&"), "i");
+        const results = [];
+        TaskSearchProvider.searchTaskGroup(results, filter, allowedMenuItems);
+        if (results.length > 0) {
+            callback({results: [{
+                id: "tasks",
+                title: LocaleUtils.tr("search.tasks"),
+                type: SearchResultType.TASK,
+                items: results
+            }]});
+        } else {
+            callback({results: []});
+        }
+    }
+    static searchTaskGroup(results, filter, group) {
+        group.forEach(item => {
+            if (item.subitems) {
+                TaskSearchProvider.searchTaskGroup(results, filter, item.subitems);
+            } else {
+                const label = item.title ? LocaleUtils.tr(item.title) : LocaleUtils.tr("appmenu.items." + item.key + (item.mode || ""));
+                if (removeDiacritics(label).match(filter)) {
+                    results.push({
+                        id: "tasks:" + results.length,
+                        text: label,
+                        task: item
+                    });
+                }
+            }
+        });
+    }
+}
+
 /** ************************************************************************ **/
 
-const SearchProviders = {
+export const SearchProviders = {
     coordinates: {
         labelmsgid: "search.coordinates",
         onSearch: coordinatesSearch,
@@ -541,19 +576,7 @@ const SearchProviders = {
 
 /** ************************************************************************ **/
 
-const addedSearchProviders = new Set();
-
-export function registerSearchProvider(key, config) {
-    SearchProviders[key] = config;
-    addedSearchProviders.add(key);
-}
-
-export function unregisterSearchProvider(key) {
-    delete SearchProviders[key];
-    addedSearchProviders.delete(key);
-}
-
-export function collectSearchProviders(theme, layers, mapScale = null) {
+export function collectSearchProviders(theme, layers, mapScale, view, customSearchProviders) {
     // Collect active layers/search terms
     let searchTerms = [];
     const activeLayers = [];
@@ -571,7 +594,7 @@ export function collectSearchProviders(theme, layers, mapScale = null) {
     const availableProviders = {};
     const themeLayerNames = layers.map(layer => layer.role === LayerRole.THEME ? layer.params.LAYERS : "").join(",").split(",").filter(entry => entry);
     const providerKeys = new Set();
-    const enabledProviders = [...(theme?.searchProviders || []), ...addedSearchProviders];
+    const enabledProviders = [...(theme?.searchProviders || []), ...customSearchProviders];
     for (let entry of enabledProviders) {
         if (typeof entry === 'string') {
             entry = {provider: entry};
@@ -583,6 +606,9 @@ export function collectSearchProviders(theme, layers, mapScale = null) {
         const provider = searchProviders[entry.provider];
         if (provider) {
             if (provider.requiresLayer && !themeLayerNames.includes(provider.requiresLayer)) {
+                continue;
+            }
+            if (provider.view !== undefined && provider.view !== view) {
                 continue;
             }
             let key = entry.key ?? entry.provider;

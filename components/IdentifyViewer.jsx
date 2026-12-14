@@ -31,6 +31,7 @@ import VectorLayerUtils from '../utils/VectorLayerUtils';
 import Icon from './Icon';
 import IdentifyAttribute from './IdentifyAttribute';
 import IdentifyResult from './IdentifyResult';
+import Button from './widgets/Button';
 import ButtonBar from './widgets/ButtonBar';
 import FeaturesTable from './widgets/FeaturesTable';
 import NavBar from './widgets/NavBar';
@@ -54,7 +55,7 @@ class IdentifyViewer extends React.Component {
         identifyResults: PropTypes.object,
         layers: PropTypes.array,
         longAttributesDisplay: PropTypes.oneOf(['ellipsis', 'wrap']),
-        map: PropTypes.object,
+        mapCrs: PropTypes.string,
         openExternalUrl: PropTypes.func,
         removeLayer: PropTypes.func,
         replaceImageUrls: PropTypes.bool,
@@ -111,7 +112,7 @@ class IdentifyViewer extends React.Component {
         this.state.exportFormat = !Array.isArray(props.enableExport) ? 'geojson' : props.enableExport[0];
         this.state.multiViewEnabled = props.resultMultiDisplay;
         this.selectionLayerId = uuidv4();
-        this.highlightLayerId = uuidv4();
+        this.highlightLayer = null;
         this.memoizer = new Memoizer();
     }
     componentDidMount() {
@@ -167,7 +168,7 @@ class IdentifyViewer extends React.Component {
     }
     componentWillUnmount() {
         this.props.removeLayer(this.selectionLayerId);
-        this.props.removeLayer(this.highlightLayerId);
+        MapUtils.removeUnmanagedLayer(this.highlightLayer);
     }
     getCurrentResultFeature = () => {
         return this.props.identifyResults[this.state.currentResult?.layerid]?.find?.(feature => feature.id === this.state.currentResult.featureid) ?? null;
@@ -209,7 +210,8 @@ class IdentifyViewer extends React.Component {
     };
     setHighlightedFeatures = (features) => {
         if (!this.props.showHighlight) {
-            this.props.removeLayer(this.highlightLayerId);
+            MapUtils.removeUnmanagedLayer(this.highlightLayer);
+            this.highlightLayer = null;
             return;
         }
         if (isEmpty(features)) {
@@ -221,14 +223,12 @@ class IdentifyViewer extends React.Component {
         }
         if (!isEmpty(features)) {
             features = features.filter(f => f.geometry).map(f => ({id: f.id, geometry: f.geometry}));
-            const layer = {
-                id: this.highlightLayerId,
-                role: LayerRole.SELECTION,
-                styleOptions: defaultHighlightStyle()
-            };
-            this.props.addLayerFeatures(layer, features, true);
+            this.highlightLayer = MapUtils.addUnmanagedLayer({
+                features, styleOptions: defaultHighlightStyle(), zIndex: 1001
+            }, this.highlightLayer);
         } else {
-            this.props.removeLayer(this.highlightLayerId);
+            MapUtils.removeUnmanagedLayer(this.highlightLayer);
+            this.highlightLayer = null;
         }
     };
     removeResultLayer = (layerid) => {
@@ -275,7 +275,7 @@ class IdentifyViewer extends React.Component {
         this.export({[layer]: [result]});
     };
     export = (json, clipboard = false) => {
-        const exporter = this.getExporters().find(entry => entry.id === this.state.exportFormat);
+        const exporter = this.getCurrentExporter(this.getExporters());
         if (exporter) {
             if (!this.props.exportGeometry) {
                 json = Object.entries(json).reduce((res, [layerId, features]) => (
@@ -292,7 +292,7 @@ class IdentifyViewer extends React.Component {
         }
     };
     renderResultTree = () => {
-        const exportEnabled = this.props.enableExport === true || !isEmpty(this.props.enableExport);
+        const exportEnabled = this.getExporters().length > 0;
         return (<div className="identify-results-tree" ref={el => { this.resultsTreeRef = el; }} style={{maxHeight: this.state.currentResult ? '10em' : 'initial'}}>
             {Object.entries(this.props.identifyResults).map(([layerid, features]) => {
                 if (features.length === 0) {
@@ -412,6 +412,7 @@ class IdentifyViewer extends React.Component {
                 layerid={layerid}
                 longAttributesDisplay={this.props.longAttributesDisplay}
                 setHighlightedFeatures={this.setHighlightedFeatures}
+                showLayerTitles={this.props.showLayerTitles}
                 skipEmptyFeatureAttributes={this.props.skipEmptyFeatureAttributes}
             />
         );
@@ -605,7 +606,7 @@ class IdentifyViewer extends React.Component {
     renderToolbar = (results) => {
         const resultCount = results.length;
         const toggleButton = (key, icon, disabled, tooltip = undefined) => (
-            <button className={"button" + (this.state[key] ? " pressed" : "")} disabled={disabled} onClick={() => this.setState(state => ({[key]: !state[key]}))} title={tooltip}><Icon icon={icon} /></button>
+            <Button disabled={disabled} onClick={() => this.setState(state => ({[key]: !state[key]}))} pressed={this.state[key]} title={tooltip}><Icon icon={icon} /></Button>
         );
         let infoLabel = null;
         if (this.state.compareEnabled) {
@@ -622,7 +623,7 @@ class IdentifyViewer extends React.Component {
         const enabledSettings = {
             showLayerSelector: this.props.showLayerSelector,
             paginatedDisplayMode: this.props.resultDisplayMode === 'paginated',
-            exportEnabled: this.props.enableExport === true || !isEmpty(this.props.enableExport),
+            exportEnabled: this.getExporters().length > 0,
             reportsEnabled: this.props.enableAggregatedReports && Object.keys(this.state.reports).length > 0
         };
         const haveSettings = Object.values(enabledSettings).find(Boolean) !== undefined;
@@ -632,7 +633,7 @@ class IdentifyViewer extends React.Component {
                 {this.state.settingsMenu ? this.renderSettingsMenu(enabledSettings) : null}
                 {this.props.enableCompare && this.props.resultDisplayMode !== "table" ? toggleButton("compareEnabled", "compare", this.state.selectedResults.size() < 2, LocaleUtils.tr("identify.compare")) : null}
                 {this.props.showZoomToResults && (
-                    <button className="button" onClick={() => this.zoomTo(this.props.identifyResults)} title={LocaleUtils.tr("identify.zoom")}><Icon icon="zoom" /></button>
+                    <Button onClick={() => this.zoomTo(this.props.identifyResults)} title={LocaleUtils.tr("identify.zoom")}><Icon icon="zoom" /></Button>
                 )}
                 <span className="identify-toolbar-spacer" />
                 {infoLabel}
@@ -644,9 +645,9 @@ class IdentifyViewer extends React.Component {
         );
     };
     renderSettingsMenu = (enabledSettings) => {
-        const exporters = Object.fromEntries(this.getExporters().map(exporter => ([exporter.id, exporter])));
-        const enabledExporters = Array.isArray(this.props.enableExport) ? this.props.enableExport.filter(id => id in exporters) : Object.keys(exporters);
-        const clipboardExportDisabled = exporters[this.state.exportFormat]?.allowClipboard !== true;
+        const exporters = this.getExporters();
+        const currentExporter = this.getCurrentExporter(exporters);
+        const clipboardExportDisabled = currentExporter?.allowClipboard !== true;
         const [layerUrl, layerName] = this.state.selectedLayer.split('#');
         const match = LayerUtils.searchLayer(this.props.layers, 'url', layerUrl, 'name', layerName);
         const haveAttributeTable = (
@@ -672,9 +673,9 @@ class IdentifyViewer extends React.Component {
                                                 ))}
                                         </select>
                                         {haveAttributeTable ? (
-                                            <button className="button" onClick={() => this.openResultsInAttributeTable(match)} title={LocaleUtils.tr("common.openinattributetable")} type="button">
+                                            <Button onClick={() => this.openResultsInAttributeTable(match)} title={LocaleUtils.tr("common.openinattributetable")}>
                                                 <Icon icon="editing" />
-                                            </button>
+                                            </Button>
                                         ) : null}
                                     </div>
                                 </td>
@@ -695,17 +696,17 @@ class IdentifyViewer extends React.Component {
                                 <td>{LocaleUtils.tr("common.export")}:</td>
                                 <td>
                                     <div className="controlgroup">
-                                        <select className="controlgroup-expanditem" onChange={ev => this.setState({exportFormat: ev.target.value})} value={this.state.exportFormat}>
-                                            {enabledExporters.map(id => (
-                                                <option key={id} value={id}>{exporters[id].title ?? LocaleUtils.tr(exporters[id].titleMsgId)}</option>
+                                        <select className="controlgroup-expanditem" onChange={ev => this.setState({exportFormat: ev.target.value})} value={currentExporter?.id}>
+                                            {exporters.map(exporter => (
+                                                <option key={exporter.id} value={exporter.id}>{exporter.title ?? LocaleUtils.tr(exporter.titleMsgId)}</option>
                                             ))}
                                         </select>
-                                        <button className="button" onClick={() => this.exportResults()} title={LocaleUtils.tr("common.download")}>
+                                        <Button onClick={() => this.exportResults()} title={LocaleUtils.tr("common.download")}>
                                             <Icon icon="export" />
-                                        </button>
-                                        <button className="button" disabled={clipboardExportDisabled} onClick={() => this.exportResults(true)} title={LocaleUtils.tr("identify.clipboard")}>
+                                        </Button>
+                                        <Button disabled={clipboardExportDisabled} onClick={() => this.exportResults(true)} title={LocaleUtils.tr("identify.clipboard")}>
                                             <Icon icon="copy" />
-                                        </button>
+                                        </Button>
                                     </div>
                                 </td>
                             </tr>
@@ -723,13 +724,12 @@ class IdentifyViewer extends React.Component {
                                                 ));
                                             })}
                                         </select>
-                                        <button
-                                            className="button"
+                                        <Button
                                             disabled={!this.state.selectedAggregatedReport || this.state.generatingReport}
                                             onClick={this.downloadAggregatedReport}
                                         >
                                             {this.state.generatingReport ? (<Spinner />) : (<Icon icon="report" />)}
-                                        </button>
+                                        </Button>
                                     </div>
                                 </td>
                             </tr>
@@ -751,11 +751,29 @@ class IdentifyViewer extends React.Component {
             };
         });
     };
+    // Exporters offered for the current results, restricted and ordered by enableExport. Empty if export is disabled
     getExporters = () => {
-        return [
+        const enableExport = this.props.enableExport;
+        if (enableExport !== true && isEmpty(enableExport)) {
+            return [];
+        }
+        const exporters = [
             ...IdentifyExporters,
             ...Object.values(window.qwc2?.__identifyExportes || [])
-        ];
+        ].filter(exporter => {
+            try {
+                return !exporter.isAvailable || exporter.isAvailable(this.props.identifyResults);
+            } catch (e) {
+                // eslint-disable-next-line no-console
+                console.warn("Identify exporter isAvailable failed for " + exporter.id, e);
+                return false;
+            }
+        });
+        return Array.isArray(enableExport) ? enableExport.map(id => exporters.find(exporter => exporter.id === id)).filter(Boolean) : exporters;
+    };
+    // Falls back to the first offered exporter if the selected one is not available for the current results
+    getCurrentExporter = (exporters) => {
+        return exporters.find(exporter => exporter.id === this.state.exportFormat) ?? exporters[0];
     };
     collectFeatureReportTemplates = (entry) => {
         let reports = {};
@@ -784,7 +802,7 @@ class IdentifyViewer extends React.Component {
             feature: results.map(result => result.id).join(","),
             x: results[0].clickPos?.[0],
             y: results[0].clickPos?.[1],
-            crs: this.props.map.projection,
+            crs: this.props.mapCrs,
             single_report: report.single_report || false
         };
         this.setState({generatingReport: true});
@@ -815,8 +833,8 @@ class IdentifyViewer extends React.Component {
     zoomTo = (results) => {
         const bbox = VectorLayerUtils.computeFeaturesBBox(Object.values(results).flat());
         if (bbox) {
-            const maxZoom = MapUtils.computeZoom(this.props.map.scales, this.props.theme.minSearchScaleDenom || 1000);
-            this.props.zoomToExtent(bbox.bounds, bbox.crs, 0, undefined, maxZoom);
+            const maxScale = this.props.theme.minSearchScaleDenom || 1000;
+            this.props.zoomToExtent(bbox.bounds, bbox.crs, 0, undefined, maxScale);
         }
         Object.keys(results).forEach(layerId => {
             const [layerUrl, layerName] = layerId.split('#');
@@ -842,7 +860,7 @@ const selector = (state) => ({
     editConfigs: state.layers.editConfigs,
     theme: state.theme.current,
     layers: state.layers.flat,
-    map: state.map
+    mapCrs: state.map.projection
 });
 
 export default connect(selector, {

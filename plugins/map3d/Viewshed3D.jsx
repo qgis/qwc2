@@ -8,44 +8,23 @@
 
 import React from 'react';
 
+import {DEFAULT_MAP_SEGMENTS} from '@giro3d/giro3d/core/TerrainOptions';
+import Viewshed, {ViewshedMode} from '@giro3d/giro3d/interactions/Viewshed';
 import PropTypes from 'prop-types';
-import {
-    Color, CubeCamera, DoubleSide, HalfFloatType, LinearFilter,
-    Mesh, MeshStandardMaterial, ShaderMaterial, SphereGeometry,
-    Vector4, WebGLCubeRenderTarget
-} from 'three';
+import {Color, Mesh, MeshStandardMaterial, SphereGeometry, Vector3, Vector4} from 'three';
 import {TransformControls} from 'three/addons/controls/TransformControls';
-import {v4 as uuidv4} from 'uuid';
 
 import Icon from '../../components/Icon';
 import SideBar from '../../components/SideBar';
+import Button from '../../components/widgets/Button';
 import ColorButton from '../../components/widgets/ColorButton';
 import MenuButton from '../../components/widgets/MenuButton';
 import NumberInput from '../../components/widgets/NumberInput';
+import ToggleSwitch from '../../components/widgets/ToggleSwitch';
 import CoordinatesUtils from '../../utils/CoordinatesUtils';
 import LocaleUtils from '../../utils/LocaleUtils';
 
 import './style/Viewshed3D.css';
-
-
-const DISTANCE_MATERIAL_SHADERS = {
-    vertex: `
-        varying vec3 vWorldPos;
-        void main() {
-            vec4 worldPos = modelMatrix * vec4(position,1.0);
-            vWorldPos = worldPos.xyz;
-            gl_Position = projectionMatrix * viewMatrix * worldPos;
-        }`,
-    fragment: `
-        uniform vec3 observerPosition;
-        uniform vec2 maxDistance;
-        varying vec3 vWorldPos;
-        void main() {
-            float d = length(vWorldPos - observerPosition);
-            float k = clamp(d / maxDistance.x, 0.0, 1.0);
-            gl_FragColor = vec4(k, k, k, 1.0);
-        }`
-};
 
 /**
  * Compute 3D viewsheds.
@@ -57,59 +36,42 @@ export default class Viewshed3D extends React.Component {
     state = {
         mode: 'off',
         panelVisible: false,
-        maxDistance: 500,
-        cubeTextureSize: 2048,
+        maxDistance: 1000,
+        textureSize: 2048,
         observerPos: {x: 0, y: 0, z: 0},
-        inputHeight: 0,
+        observerDir: {x: 0, y: 1, z: 0},
+        relHeight: 0,
         zMode: 'terrain',
-        visibleColor: [51, 255, 51, 0.9],
-        occludedColor: [255, 51, 51, 0.9],
+        visibleColor: [51, 255, 51, 0.75],
+        occludedColor: [255, 51, 51, 0.75],
+        terrain: false,
+        bias: 2,
+        mapResolution: DEFAULT_MAP_SEGMENTS,
         gizmoVisible: true
     };
     constructor(props) {
         super(props);
-        this.recomputing = false;
-        this.visibleColor = new Vector4().fromArray(this.state.visibleColor);
-        this.occludedColor = new Vector4().fromArray(this.state.occludedColor);
-        this.maxDistance = [this.state.maxDistance, 0];
-
-        this.overriddenMaterials = [];
+        this.viewshed = null;
         this.observerMesh = null;
-        this.cubemapTarget = null;
-        this.cubeCamera = null;
-        this.distanceMaterial = null;
         this.transformControls = null;
+        this.clickState = 'set';
+    }
+    componentDidMount() {
+        this.props.sceneContext.scene.viewport.addEventListener('pointerdown', this.pickObserverPositionOnRelease);
+        this.props.sceneContext.scene.viewport.addEventListener('pointermove', this.setObserverDirectionFromCursor);
+        this.props.sceneContext.map.addEventListener('object-created', this.mapObjectCreated);
+    }
+    componentWillUnmount() {
+        this.props.sceneContext.scene.viewport.removeEventListener('pointerdown', this.pickObserverPositionOnRelease);
+        this.props.sceneContext.scene.viewport.removeEventListener('pointermove', this.setObserverDirectionFromCursor);
+        this.props.sceneContext.map.removeEventListener('object-created', this.mapObjectCreated);
     }
     componentDidUpdate(prevProps, prevState) {
-        if (
-            this.cubeCamera && (
-                this.state.maxDistance !== prevState.maxDistance ||
-                this.state.visibleColor !== prevState.visibleColor ||
-                this.state.occludedColor !== prevState.occludedColor ||
-                this.state.gizmoVisible !== prevState.gizmoVisible
-            )
-        ) {
-            if (this.state.maxDistance !== prevState.maxDistance) {
-                for (const camera of this.cubeCamera.children) {
-                    camera.far = this.state.maxDistance;
-                    camera.updateProjectionMatrix();
-                }
-            }
-            this.transformControls.getHelper().visible = this.state.gizmoVisible;
-            this.visibleColor.fromArray(this.state.visibleColor);
-            this.occludedColor.fromArray(this.state.occludedColor);
-            this.maxDistance[0] = this.state.maxDistance;
-            this.recompute();
-        }
         if (this.state.panelVisible !== prevState.panelVisible && this.transformControls) {
+            this.transformControls.enabled = this.state.panelVisible && this.state.gizmoVisible;
             this.transformControls.getHelper().visible = this.state.panelVisible && this.state.gizmoVisible;
             this.props.sceneContext.scene.notifyChange(this.transformControls.getHelper());
-        }
-        if (this.state.mode !== prevState.mode) {
-            this.reset();
-            if (this.state.mode === "cubemap") {
-                this.setupCubemapViewshed();
-            }
+            this.clickState = 'set';
         }
     }
     render() {
@@ -127,6 +89,8 @@ export default class Viewshed3D extends React.Component {
     }
     renderBody() {
         const units = CoordinatesUtils.getUnits(this.props.sceneContext.mapCrs);
+        const phi = Math.asin(this.state.observerDir.z);
+        const theta = Math.atan2(this.state.observerDir.y, this.state.observerDir.x);
         return (
             <div className="viewshed3d-body">
                 <table className="viewshed3d-optionstable">
@@ -134,201 +98,256 @@ export default class Viewshed3D extends React.Component {
                         <tr>
                             <td>{LocaleUtils.tr("common.mode")}</td>
                             <td>
-                                <select onChange={(ev) => this.setState({mode: ev.target.value})} value={this.state.mode}>
+                                <select onChange={this.setupViewshed} value={this.state.mode}>
                                     <option value="off">{LocaleUtils.tr("common.disabled")}</option>
-                                    <option value="cubemap">{LocaleUtils.tr("viewshed.cubemap")}</option>
+                                    <option value="omnidirectional">{LocaleUtils.tr("viewshed3d.omnidirectional")}</option>
+                                    <option value="frustum">{LocaleUtils.tr("viewshed3d.frustum")}</option>
                                 </select>
                             </td>
                         </tr>
-                        {this.state.mode === "cubemap" ? [(
-                            <tr key="observerpos">
+                        {this.state.mode !== "off" && [
+                            (<tr key="ObserverPosTitle">
                                 <td colSpan="2">{LocaleUtils.tr("viewshed3d.observerpos")}</td>
-                            </tr>
-                        ), (
-                            <tr key="observerposinput">
+                            </tr>),
+                            (<tr key="ObserverPos">
                                 <td colSpan="2">
-                                    <div className="viewshed3d-posinputs">
-                                        <NumberInput onChange={x => this.updateObserverPos({x})} value={this.state.observerPos.x}/>
-                                        <NumberInput onChange={y => this.updateObserverPos({y})} value={this.state.observerPos.y}/>
-                                        <NumberInput onChange={z => this.updateObserverHeight(z)} value={this.state.inputHeight}/>
+                                    <div className="viewshed3d-controlgroup">
+                                        <span>x: </span><NumberInput onChange={x => this.updateObserverPos({x})} value={this.state.observerPos.x}/>
+                                        <span>y: </span><NumberInput onChange={y => this.updateObserverPos({y})} value={this.state.observerPos.y}/>
+                                        <span>z: </span><NumberInput onChange={z => this.updateObserverHeight(z)} value={this.state.relHeight}/>
                                         <MenuButton menuIcon={this.state.zMode === 'absolute' ? 'above_zero' : 'above_terr'}>
                                             <div onClick={() => this.setZMode('absolute')}><Icon icon="above_zero" /></div>
                                             <div onClick={() => this.setZMode('terrain')}><Icon icon="above_terr" /></div>
                                         </MenuButton>
                                     </div>
                                 </td>
-                            </tr>
-                        ), (
-                            <tr key="visiblecolor">
-                                <td>{LocaleUtils.tr("viewshed3d.visiblecolor")}</td>
-                                <td><ColorButton alpha color={this.state.visibleColor} onColorChanged={(color) => this.setState({visibleColor: color})} /></td>
-                            </tr>
-                        ), (
-                            <tr key="occludedcolor">
-                                <td>{LocaleUtils.tr("viewshed3d.occludedcolor")}</td>
-                                <td><ColorButton alpha color={this.state.occludedColor} onColorChanged={(color) => this.setState({occludedColor: color})} /></td>
-                            </tr>
-                        ), (
-                            <tr key="maxdist">
+                            </tr>),
+                            this.state.mode === 'frustum' && (
+                                <tr key="ObserverDir">
+                                    <td colSpan="2">
+                                        <div className="viewshed3d-controlgroup">
+                                            <span>θ: </span><NumberInput decimals={1} onChange={newtheta => this.updateObserverAngle(phi, (-newtheta + 90) / 180 * Math.PI)} suffix="°" value={-theta / Math.PI * 180 + 90}/>
+                                            <span>φ: </span><NumberInput decimals={1} onChange={newphi => this.updateObserverAngle(newphi / 180 * Math.PI, theta)} suffix="°" value={phi / Math.PI * 180}/>
+                                        </div>
+                                    </td>
+                                </tr>),
+                            this.state.mode === 'frustum' && (
+                                <tr key="SetFromCamera">
+                                    <td colSpan={2}><Button onClick={this.setFrustumFromCamera}>{LocaleUtils.tr("viewshed3d.setfromcamera")}</Button></td>
+                                </tr>
+                            ),
+                            (<tr key="Terrain">
+                                <td>{LocaleUtils.tr("viewshed3d.includeterrain")}</td>
+                                <td><ToggleSwitch active={this.state.terrain} onChange={this.toggleTerrain} /></td>
+                            </tr>),
+                            (<tr key="Colors">
+                                <td>{LocaleUtils.tr("viewshed3d.coloring")}</td>
+                                <td>
+                                    <div className="viewshed3d-controlgroup">
+                                        <Icon icon="eye" size="large" title={LocaleUtils.tr("viewshed3d.visiblecolor")} />
+                                        <ColorButton alpha color={this.state.visibleColor} onColorChanged={this.updateVisibleColor} />
+                                        <Icon icon="eye-slash" size="large" title={LocaleUtils.tr("viewshed3d.occludedcolor")} />
+                                        <ColorButton alpha color={this.state.occludedColor} onColorChanged={this.updateOccludedColor} />
+                                    </div>
+                                </td>
+                            </tr>),
+                            (<tr key="MaxDist">
                                 <td>{LocaleUtils.tr("viewshed3d.maxDistance")}</td>
-                                <td><NumberInput min={10} onChange={d => this.setState({maxDistance: d})} suffix={" " + units} value={this.state.maxDistance} /></td>
-                            </tr>
-                        ), (
-                            <tr key="gizmo">
-                                <td colSpan="2">
-                                    <label>
-                                        <input checked={this.state.gizmoVisible} onChange={ev => this.setState({gizmoVisible: ev.target.checked})} type="checkbox" />
-                                        {' '}{LocaleUtils.tr("viewshed3d.showgizmo")}
-                                    </label></td>
-                            </tr>
-                        )] : null}
+                                <td><NumberInput min={10} onChange={this.updateMaxDistance} suffix={" " + units} value={this.state.maxDistance} /></td>
+                            </tr>),
+                            (<tr key="Bias">
+                                <td>{LocaleUtils.tr("viewshed3d.bias")}</td>
+                                <td><NumberInput decimals={1} max={100} min={0.1} onChange={this.updateBias} value={this.state.bias} /></td>
+                            </tr>)
+                            /* (<tr key="TerrainRes">
+                                <td>{LocaleUtils.tr("viewshed3d.terrainres")}</td>
+                                <td><NumberInput max={128} min={16} onChange={this.updateMapResolution} value={this.state.mapResolution} /></td>
+                            </tr> )*/
+                        ]}
                     </tbody>
                 </table>
             </div>
         );
     }
-    setupCubemapViewshed = () => {
-        this.overriddenMaterials = [];
-
-        const scene = this.props.sceneContext.scene;
-        const camera = this.props.sceneContext.scene.view.camera;
-        const renderer = this.props.sceneContext.scene.renderer;
-
-        this.props.sceneContext.addObjectAddedListener(this.overrideMaterial);
-
-        // Observer sphere
-        let sceneTarget;
-        const intersection = this.props.sceneContext.getSceneIntersection(0, 0);
-        if (intersection) {
-            sceneTarget = intersection.point;
-        } else {
-            sceneTarget = this.props.sceneContext.scene.view.controls.target.clone();
-            sceneTarget.z = this.props.sceneContext.getTerrainHeightFromMap([
-                sceneTarget.x, sceneTarget.y
-            ]) ?? 0;
-        }
-        sceneTarget.z += 10;
-        this.setState({observerPos: {x: sceneTarget.x, y: sceneTarget.y, z: sceneTarget.z}});
-
-        this.observerMesh = new Mesh(new SphereGeometry(1), new MeshStandardMaterial({color: new Color(0x0000ff)}));
-        this.observerMesh.position.copy(sceneTarget);
-        this.observerMesh.updateMatrixWorld(true);
-        scene.add(this.observerMesh);
-
-        // Cube camera
-        this.cubemapTarget = new WebGLCubeRenderTarget(
-            this.state.cubeTextureSize,
-            {
-                type: HalfFloatType,
-                generateMipmaps: false,
-                minFilter: LinearFilter,
-                magFilter: LinearFilter
-            }
-        );
-        this.cubeCamera = new CubeCamera(0.1, this.state.maxDistance, this.cubemapTarget);
-        scene.add(this.cubeCamera);
-
-        // Materials
-        this.distanceMaterial = new ShaderMaterial({
-            uniforms: {
-                observerPosition: {value: this.observerMesh.position},
-                maxDistance: {value: this.maxDistance}
-            },
-            vertexShader: DISTANCE_MATERIAL_SHADERS.vertex,
-            fragmentShader: DISTANCE_MATERIAL_SHADERS.fragment
-        });
-        this.distanceMaterial.side = DoubleSide;
-
-        // Observer sphere controls
-        this.transformControls = new TransformControls(camera, renderer.domElement);
-        this.transformControls.setMode('translate');
-        this.transformControls.addEventListener('dragging-changed', this.onControlDrag);
-        this.transformControls.addEventListener('objectChange', this.onControlChange);
-        this.transformControls.addEventListener('change', this.onControlChange);
-        this.transformControls.attach(this.observerMesh);
-        this.transformControls.getHelper().updateMatrixWorld();
-        scene.add(this.transformControls.getHelper());
-        this.props.sceneContext.eventDispatcher.addEventListener('cameraChanged', this.updateTransformHelper);
-
-        this.props.sceneContext.scene.notifyChange();
+    renderCubemapOptions = () => {
+        return [(
+            <tr key="gizmo">
+                <td colSpan="2">
+                    <label>
+                        <input checked={this.state.gizmoVisible} onChange={this.setGizmoVisible} type="checkbox" />
+                        {' '}{LocaleUtils.tr("viewshed3d.showgizmo")}
+                    </label>
+                </td>
+            </tr>
+        )];
     };
-    reset = () => {
-        this.props.sceneContext.removeObjectAddedListener(this.overrideMaterial);
-
-        if (this.transformControls) {
-            this.transformControls.removeEventListener('dragging-changed', this.onControlDrag);
-            this.transformControls.removeEventListener('objectChange', this.onControlChange);
-            this.transformControls.removeEventListener('change', this.onControlChange);
-            this.props.sceneContext.eventDispatcher.removeEventListener('cameraChanged', this.updateTransformHelper);
-            this.props.sceneContext.scene.remove(this.transformControls.getHelper());
-            this.transformControls.detach();
-            this.transformControls = null;
-        }
-
-        this.overriddenMaterials.forEach(material => {
-            material.onBeforeCompile = material.userData.originalOnBeforeCompile;
-            delete material.userData.originalOnBeforeCompile;
-            material.customProgramCacheKey = material.userData.originalCustomProgramCacheKey;
-            delete material.userData.originalCustomProgramCacheKey;
-            material.needsUpdate = true;
-        });
-        this.overriddenMaterials = [];
-
-        if (this.cubeCamera) {
-            this.props.sceneContext.scene.remove(this.cubeCamera);
-            this.cubeCamera = null;
-        }
-        if (this.cubemapTarget) {
-            this.cubemapTarget.dispose();
-            this.cubemapTarget = null;
-        }
-        if (this.observerMesh) {
-            this.props.sceneContext.scene.remove(this.observerMesh);
-            this.observerMesh = null;
-        }
-        if (this.distanceMaterial) {
-            this.distanceMaterial.dispose();
-            this.distanceMaterial = null;
-        }
-
-        this.props.sceneContext.scene.notifyChange();
-    };
-    updateObserverPos = (diff) => {
-        this.setState(state => {
-            const newPos = {...state.observerPos, ...diff};
-            newPos.z = state.inputHeight;
-            if (state.zMode === 'terrain') {
-                newPos.z += this.props.sceneContext.getTerrainHeightFromMap([newPos.x, newPos.y]) ?? 0;
+    setupViewshed = (ev) => {
+        this.clickState = 'set';
+        const newState = {};
+        newState.mode = ev.target.value;
+        if (this.viewshed) {
+            this.props.sceneContext.scene.removeEventListener('after-render', this.updateViewshed);
+            this.viewshed.dispose();
+            this.viewshed = null;
+            if (this.transformControls) {
+                this.transformControls.removeEventListener('dragging-changed', this.onControlDrag);
+                this.transformControls.removeEventListener('objectChange', this.onControlChange);
+                this.transformControls.removeEventListener('change', this.onControlChange);
+                this.props.sceneContext.eventDispatcher.removeEventListener('cameraChanged', this.updateTransformHelper);
+                this.props.sceneContext.scene.remove(this.transformControls.getHelper());
+                this.transformControls.detach();
+                this.transformControls = null;
             }
             if (this.observerMesh) {
-                this.observerMesh.position.setX(newPos.x);
-                this.observerMesh.position.setY(newPos.y);
-                this.observerMesh.position.setZ(newPos.z);
-                this.observerMesh.updateMatrixWorld(true);
-                this.transformControls.update();
-                this.transformControls.getHelper().updateMatrixWorld();
-                this.props.sceneContext.scene.notifyChange(this.observerMesh);
-                this.recompute();
+                this.props.sceneContext.scene.remove(this.observerMesh);
+                this.observerMesh = null;
             }
-            return {observerPos: newPos};
-        });
+            this.props.sceneContext.scene.notifyChange();
+        }
+        if (newState.mode !== 'off') {
+            const mode = newState.mode === 'frustum' ? ViewshedMode.Frustum : ViewshedMode.Omnidirectional;
+            if (!this.viewshed) {
+                const scene = this.props.sceneContext.scene;
+                const camera = this.props.sceneContext.scene.view.camera;
+                const renderer = this.props.sceneContext.scene.renderer;
+
+                // Observer sphere
+                let sceneTarget;
+                const intersection = this.props.sceneContext.getSceneIntersection(0, 0);
+                if (intersection) {
+                    sceneTarget = intersection.point;
+                } else {
+                    sceneTarget = scene.view.controls.target.clone();
+                    sceneTarget.z = this.props.sceneContext.getTerrainHeightFromMap([
+                        sceneTarget.x, sceneTarget.y
+                    ]) ?? 0;
+                }
+                sceneTarget.z += 10;
+                newState.observerPos = {x: sceneTarget.x, y: sceneTarget.y, z: sceneTarget.z};
+                newState.observerDir = {x: 0, y: 1, z: 0};
+
+                this.observerMesh = new Mesh(new SphereGeometry(1), new MeshStandardMaterial({color: new Color(0x0000ff)}));
+                this.observerMesh.position.copy(sceneTarget);
+                this.observerMesh.updateMatrixWorld(true);
+                scene.add(this.observerMesh);
+
+                // Observer controls
+                this.transformControls = new TransformControls(camera, renderer.domElement);
+                this.transformControls.setMode('translate');
+                this.transformControls.addEventListener('dragging-changed', this.onControlDrag);
+                this.transformControls.addEventListener('objectChange', this.onControlChange);
+                this.transformControls.addEventListener('change', this.onControlChange);
+                this.transformControls.setSpace('local');
+                this.transformControls.attach(this.observerMesh);
+                this.transformControls.getHelper().updateMatrixWorld();
+                scene.add(this.transformControls.getHelper());
+                this.props.sceneContext.eventDispatcher.addEventListener('cameraChanged', this.updateTransformHelper);
+
+                const context = this.props.sceneContext;
+                const options = {
+                    instance: this.props.sceneContext.scene,
+                    mode: mode,
+                    textureSize: this.state.textureSize,
+                    objects: this.state.terrain ? [...context.collisionObjects, context.getMap()] : context.collisionObjects,
+                    origin: new Vector3(newState.observerPos.x, newState.observerPos.y, newState.observerPos.z),
+                    direction: new Vector3(newState.observerDir.x, newState.observerDir.y, newState.observerDir.z),
+                    maxDistance: this.state.maxDistance,
+                    visibleColor: new Vector4().fromArray(this.state.visibleColor),
+                    occludedColor: new Vector4().fromArray(this.state.occludedColor),
+                    bias: this.state.bias,
+                    fov: this.props.sceneContext.scene.view.camera.fov
+                };
+                this.viewshed = new Viewshed(options);
+                this.viewshed.render();
+                this.props.sceneContext.scene.notifyChange();
+            } else {
+                this.viewshed.mode = mode;
+            }
+        }
+        this.setState(newState);
+    };
+    updateViewshed = () => {
+        if (this.viewshed) {
+            this.viewshed.render();
+        }
+    };
+    updateObserverPos = (diff) => {
+        const newPos = {...this.state.observerPos, ...diff};
+        newPos.z = this.state.relHeight;
+        if (this.state.zMode === 'terrain') {
+            newPos.z += this.props.sceneContext.getTerrainHeightFromMap([newPos.x, newPos.y]) ?? 0;
+        }
+        this.setObserverPosition(newPos, this.state.observerDir);
+    };
+    updateObserverAngle = (phi, theta) => {
+        const direction = {
+            x: Math.cos(phi) * Math.cos(theta),
+            y: Math.cos(phi) * Math.sin(theta),
+            z: Math.sin(phi)
+        };
+        this.setObserverPosition(this.state.observerPos, direction);
     };
     updateObserverHeight = (z) => {
-        if (this.state.zMode === 'absolute') {
-            const p = this.state.observerPos;
-            const terrH = this.props.sceneContext.getTerrainHeightFromMap([p.x, p.y]) ?? 0;
-            z = Math.max(z, terrH);
-        } else {
-            z = Math.max(z, 0);
+        this.setState({relHeight: z}, this.updateObserverPos);
+    };
+    updateVisibleColor = (color) => {
+        if (this.viewshed) {
+            this.viewshed.visibleColor = new Vector4().fromArray(color);
+            this.viewshed.render();
         }
-        this.setState({inputHeight: z}, this.updateObserverPos);
+        this.setState({visibleColor: color});
+    };
+    updateOccludedColor = (color) => {
+        if (this.viewshed) {
+            this.viewshed.occludedColor = new Vector4().fromArray(color);
+            this.viewshed.render();
+        }
+        this.setState({occludedColor: color});
+    };
+    updateMaxDistance = (d) => {
+        if (this.viewshed) {
+            this.viewshed.maxDistance = d;
+            this.viewshed.render();
+        }
+        this.setState({maxDistance: d});
+    };
+    updateBias = (bias) => {
+        if (this.viewshed) {
+            this.viewshed.bias = bias;
+            this.viewshed.render();
+        }
+        this.setState({bias: bias});
+    };
+    updateMapResolution = (res) => {
+        this.props.sceneContext.map.segments = res;
+        if (this.viewshed) {
+            this.viewshed.render();
+        }
+        this.setState({mapResolution: res});
+    };
+    toggleTerrain = () => {
+        this.setState(state => {
+            const terrain = !state.terrain;
+            if (this.viewshed) {
+                const context = this.props.sceneContext;
+                this.viewshed.objects = terrain ? [...context.collisionObjects, context.getMap()] : context.collisionObjects;
+                this.viewshed.render();
+            }
+            return {terrain: terrain};
+        });
+    };
+    setGizmoVisible = (ev) => {
+        if (this.transformControls) {
+            this.transformControls.getHelper().visible = ev.target.checked;
+        }
+        this.setState({gizmoVisible: ev.target.checked});
     };
     setZMode = (mode) => {
         this.setState(state => {
             if (state.zMode !== mode) {
                 const p = state.observerPos;
                 const terrH = this.props.sceneContext.getTerrainHeightFromMap([p.x, p.y]) ?? 0;
-                return {zMode: mode, inputHeight: mode === 'absolute' ? state.inputHeight + terrH : state.inputHeight - terrH};
+                return {zMode: mode, relHeight: mode === 'absolute' ? state.relHeight + terrH : state.relHeight - terrH};
             } else {
                 return {};
             }
@@ -341,108 +360,79 @@ export default class Viewshed3D extends React.Component {
     onControlDrag = (event) => {
         this.props.sceneContext.scene.view.controls.enabled = !event.value;
     };
-    onControlChange = () => {
-        const p = this.observerMesh.position;
+    setObserverPosition = (p, dir) => {
         const terrH = this.props.sceneContext.getTerrainHeightFromMap([p.x, p.y]) ?? 0;
         p.z = Math.max(p.z, terrH);
-        this.setState(state => ({observerPos: {x: p.x, y: p.y, z: p.z}, inputHeight: state.zMode === 'terrain' ? p.z - terrH : p.z}));
+        this.setState(state => ({
+            observerPos: {x: p.x, y: p.y, z: p.z},
+            observerDir: {x: dir.x, y: dir.y, z: dir.z},
+            relHeight: state.zMode === 'terrain' ? p.z - terrH : p.z
+        }));
+        this.observerMesh.position.set(p.x, p.y, p.z);
+        this.observerMesh.lookAt(new Vector3(p.x + dir.x, p.y + dir.y, p.z + dir.z));
         this.observerMesh.updateMatrixWorld(true);
         this.transformControls.getHelper().updateMatrixWorld();
         this.props.sceneContext.scene.notifyChange(this.observerMesh);
         this.props.sceneContext.scene.notifyChange(this.transformControls.getHelper());
-        this.recompute();
-    };
-    recompute = () => {
-        if (this.recomputing) {
-            return;
-        }
-        this.recomputing = true;
-        const renderer = this.props.sceneContext.scene.renderer;
-        const scene = this.props.sceneContext.scene.scene;
-        this.cubeCamera.position.copy(this.observerMesh.position);
-        this.cubeCamera.updateMatrixWorld(true);
-
-        const prevOverrideMaterial = scene.overrideMaterial;
-        scene.overrideMaterial = this.distanceMaterial;
-        this.observerMesh.visible = false;
-        this.transformControls.getHelper().visible = false;
-
-        this.cubeCamera.renderTarget.clear(renderer, true, true, true);
-        this.cubeCamera.update(renderer, scene);
-
-        this.observerMesh.visible = true;
-        this.transformControls.getHelper().visible = this.state.panelVisible && this.state.gizmoVisible;
-        scene.overrideMaterial = prevOverrideMaterial;
-
-        this.overrideMaterial(scene);
-        this.recomputing = false;
-        this.props.sceneContext.scene.notifyChange();
-    };
-    overrideMaterial = (obj) => {
-        if (obj === this.transformControls.getHelper() || obj === this.observerMesh) {
-            return;
-        }
-        if (obj.userData?.parentEntity === this.props.sceneContext.getMap()) {
-            // Don't override terrain tiles material
-            return;
-        }
-        obj.children?.forEach?.(this.overrideMaterial);
-        if (obj.material && obj.material.onBeforeCompile !== this.injectShader) {
-            obj.material.userData.originalOnBeforeCompile = obj.material.onBeforeCompile;
-            obj.material.userData.originalCustomProgramCacheKey = obj.material.customProgramCacheKey;
-            obj.material.onBeforeCompile = this.injectShader;
-            obj.material.customProgramCacheKey = () => uuidv4();
-            obj.material.needsUpdate = true;
-            this.overriddenMaterials.push(obj.material);
+        if (this.viewshed) {
+            this.viewshed.origin = new Vector3(p.x, p.y, p.z);
+            this.viewshed.direction = new Vector3(dir.x, dir.y, dir.z);
+            this.viewshed.render();
         }
     };
-    injectShader = (shader) => {
-        shader.uniforms.viewshedVisibilityMap = { value: this.cubemapTarget.texture };
-        shader.uniforms.viewshedObserverPos = { value: this.observerMesh.position };
-        shader.uniforms.viewshedMaxDist = { value: this.maxDistance };
-        shader.uniforms.viewshedVisibleColor = { value: this.visibleColor };
-        shader.uniforms.viewshedOccludedColor = { value: this.occludedColor };
-
-        shader.vertexShader =
-            'varying vec3 vVisWorld;\n' +
-            shader.vertexShader;
-
-        shader.vertexShader = shader.vertexShader.replace(
-            '#include <begin_vertex>',
-            `
-            #include <begin_vertex>
-
-            vec4 worldPos = modelMatrix * vec4(transformed, 1.0);
-            vVisWorld = worldPos.xyz;
-            `
-        );
-
-        shader.fragmentShader =
-            'varying vec3 vVisWorld;\n' +
-            'uniform samplerCube viewshedVisibilityMap;\n' +
-            'uniform vec3 viewshedObserverPos;\n' +
-            'uniform vec2 viewshedMaxDist;\n' +
-            'uniform vec4 viewshedVisibleColor;\n' +
-            'uniform vec4 viewshedOccludedColor;\n' +
-            shader.fragmentShader;
-
-        shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <dithering_fragment>',
-            `
-            vec3 dir = vVisWorld - viewshedObserverPos;
-            float dist = length(dir);
-            vec3 ray = normalize(dir);
-
-            float enc = textureCube(viewshedVisibilityMap, ray).r;
-            float stored = enc * viewshedMaxDist.x;
-
-            bool visible = dist <= stored + 0.5;
-            vec4 tint = visible ? viewshedVisibleColor : viewshedOccludedColor;
-
-            gl_FragColor.rgb = mix(gl_FragColor.rgb, tint.rgb / 255.0, tint.a);
-
-            #include <dithering_fragment>
-            `
-        );
+    onControlChange = () => {
+        this.setObserverPosition(this.observerMesh.position, this.state.observerDir);
+    };
+    pickObserverPositionOnRelease = (ev) => {
+        if (ev.button !== 0 || !this.state.panelVisible || !this.observerMesh) {
+            return;
+        }
+        ev.view.addEventListener('pointerup', this.pickObserverPosition, {once: true});
+        ev.view.addEventListener('pointermove', () => {
+            ev.view.removeEventListener('pointerup', this.pickObserverPosition);
+        }, {once: true});
+    };
+    pickObserverPosition = (ev) => {
+        if (this.clickState === 'set') {
+            const rect = ev.target.getBoundingClientRect();
+            const x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+            const y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+            const inter = this.props.sceneContext.getSceneIntersection(x, y, false);
+            if (inter) {
+                const z = this.state.zMode === 'terrain' ? inter.point.z + this.state.relHeight : inter.point.z;
+                const pos = new Vector3(inter.point.x, inter.point.y, z);
+                this.setObserverPosition(pos, this.state.observerDir);
+                if (this.state.mode === 'frustum') {
+                    this.clickState = 'rotate';
+                }
+            }
+        } else if (this.clickState === 'rotate') {
+            this.clickState = 'set';
+        }
+    };
+    setObserverDirectionFromCursor = (ev) => {
+        if (this.observerMesh && this.state.panelVisible && this.clickState === 'rotate') {
+            const rect = ev.target.getBoundingClientRect();
+            const x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+            const y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+            const inter = this.props.sceneContext.getSceneIntersection(x, y, false);
+            if (inter) {
+                const dir = new Vector3().subVectors(inter.point, this.state.observerPos);
+                dir.z = 0;
+                this.setObserverPosition(this.state.observerPos, dir.normalize());
+            }
+        }
+    };
+    setFrustumFromCamera = () => {
+        this.clickState = 'set';
+        const camera = this.props.sceneContext.scene.view.camera;
+        const position = camera.getWorldPosition(new Vector3());
+        const direction = camera.getWorldDirection(new Vector3());
+        this.setObserverPosition(position, direction);
+    };
+    mapObjectCreated = () => {
+        if (this.viewshed) {
+            this.viewshed.render();
+        }
     };
 }

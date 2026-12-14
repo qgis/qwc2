@@ -35,6 +35,8 @@ class ObjectList extends React.Component {
         /** Whether to limit to the extent by default. */
         limitToExtent: PropTypes.bool,
         setCurrentTask: PropTypes.func,
+        /** Whether to show column filter fields. */
+        showColumnFilters: PropTypes.bool,
         /** Whether to show the "Limit to extent" checkbox */
         showLimitToExtent: PropTypes.bool,
         taskData: PropTypes.object,
@@ -44,6 +46,7 @@ class ObjectList extends React.Component {
     static defaultProps = {
         limitToExtent: false,
         zoomLevel: 1000,
+        showColumnFilters: true,
         showHiddenFields: true,
         showLimitToExtent: true
     };
@@ -55,7 +58,7 @@ class ObjectList extends React.Component {
             <ResizeableWindow dockable="bottom" icon="editing" initialHeight={480} initialWidth={800} initiallyDocked onClose={this.onClose} splitScreenWhenDocked title={LocaleUtils.tr("appmenu.items.ObjectList")}>
                 <AttributeTableWidget
                     iface={this.props.iface} initialLayer={this.props.taskData} limitToExtent={this.props.limitToExtent}
-                    readOnly showDisplayFieldOnly showEditFormButton={false}
+                    readOnly showColumnFilters={this.props.showColumnFilters} showDisplayFieldOnly showEditFormButton={false}
                     showHiddenFields={false} showLimitToExtent={this.props.showLimitToExtent}
                     zoomLevel={this.props.zoomLevel}
                 />

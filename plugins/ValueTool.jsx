@@ -12,6 +12,7 @@ import {connect} from 'react-redux';
 
 import isEmpty from 'lodash.isempty';
 import PropTypes from 'prop-types';
+import {createSelector} from 'reselect';
 import {v4 as uuidv4} from 'uuid';
 
 import {LayerRole} from '../actions/layers';
@@ -39,10 +40,10 @@ class ValueTool extends React.Component {
         enabled: PropTypes.bool,
         /** Default window geometry with size, position and docking status. Positive position values (including '0') are related to top (InitialY) and left (InitialX), negative values (including '-0') to bottom (InitialY) and right (InitialX). */
         geometry: PropTypes.shape({
-            initialWidth: PropTypes.number,
-            initialHeight: PropTypes.number,
-            initialX: PropTypes.number,
-            initialY: PropTypes.number,
+            initialWidth: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialHeight: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialX: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+            initialY: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
             initiallyDocked: PropTypes.bool,
             side: PropTypes.string
         }),
@@ -340,12 +341,15 @@ class ValueTool extends React.Component {
     };
 }
 
-export default connect((state) => ({
-    enabled: state.task.id === "ValueTool",
-    layers: state.layers.flat.filter(layer => (
-        (layer.role === LayerRole.THEME || layer.role === LayerRole.USERLAYER) && (layer.infoFormats || []).includes("text/xml")
+const selector = createSelector([state => state.layers.flat, state => state.task, state => state.map], (layers, task, map) => ({
+    enabled: task.id === "ValueTool",
+    layers: layers.filter(layer => (
+        (layer.role === LayerRole.THEME || layer.role === LayerRole.USERLAYER) &&
+        (layer.infoFormats || []).includes("text/xml")
     )),
-    map: state.map
-}), {
+    map: map
+}));
+
+export default connect(selector, {
     setCurrentTask: setCurrentTask
 })(ValueTool);

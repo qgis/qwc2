@@ -42,7 +42,7 @@ class PluginsContainer extends React.Component {
         bottomToolContainerRef: null
     };
     renderPlugins = () => {
-        const device = ConfigUtils.isMobile() ? 'mobile' : 'desktop';
+        const device = ConfigUtils.deviceType();
         const plugins = PluginStore.getPlugins();
         return [...this.props.pluginsConfig].sort((a, b) => ((a.order ?? 0) - (b.order ?? 0))).map(pluginConf => {
             const Plugin = plugins[pluginConf.name + "Plugin"];
@@ -50,8 +50,9 @@ class PluginsContainer extends React.Component {
                 return null;
             }
             const themeDevicePluginConfig = this.props.theme?.config?.[device]?.plugins?.[pluginConf.name] || {};
+            const mobilePluginConfig = ConfigUtils.isMobile() ? this.props.theme?.config?.mobile?.plugins?.[pluginConf.name] || {} : {};
             const themePluginConfig = this.props.theme?.config?.plugins?.[pluginConf.name] || {};
-            const cfg = {...(pluginConf.cfg || {}), ...themePluginConfig, ...themeDevicePluginConfig};
+            const cfg = {...(pluginConf.cfg || {}), ...themePluginConfig, ...mobilePluginConfig, ...themeDevicePluginConfig};
             return (
                 <Suspense key={pluginConf.key ?? pluginConf.name}>
                     <Plugin {...cfg} />

@@ -147,6 +147,7 @@
       "false": "",
       "filter": "フィルタ...",
       "format": "形式",
+      "frame": "",
       "import": "",
       "layer": "レイヤ",
       "line": "線",
@@ -169,6 +170,7 @@
       "star": "",
       "sync2dview": "2D ビューと同期",
       "text": "テキスト",
+      "toggleall": "全てトグル",
       "triangle": "",
       "true": "",
       "wait": "しばらくお待ちください...",
@@ -179,8 +181,7 @@
       "clipplane": "クリッピング平面",
       "compare_objects": "オブジェクトを比較",
       "info_message": "",
-      "modify": "",
-      "toggleall": "全てトグル"
+      "modify": ""
     },
     "cookiepopup": {
       "accept": "許容する",
@@ -207,6 +208,8 @@
       "drawings": "作図",
       "intersect": "交差",
       "label": "ラベル",
+      "labelOffset": "",
+      "leaderLine": "",
       "newgroupprompt": "新しい作図グループ",
       "numericinput": "数値入力",
       "position": "位置",
@@ -271,7 +274,8 @@
     },
     "featuresearch": {
       "query": "検索",
-      "title": "地物検索"
+      "title": "地物検索",
+      "typetofilter": ""
     },
     "fileselector": {
       "files": "ファイル",
@@ -363,6 +367,7 @@
       "nofeatures": "地物をインポート出来ませんでした。",
       "noresults": "検索結果無し、または無効な URL",
       "notgeopdf": "選択されたファイルは GeoPDF ではないようです。",
+      "shpimportfailed": "",
       "shpreprojectionerror": "シェープファイルのジオメトリを投影できませんでした。間違った場所に置かれたかも知れません。",
       "supportedformats": "サポートされている形式: KML, GeoJSON, GeoPDF, DXF, SHP (zip形式)",
       "unknownproj": "選択された GeoPDF は未知の投影法を使っています: {0}。",
@@ -408,11 +413,14 @@
     },
     "layertree3d": {
       "customheight": "値",
+      "disableshadows": "",
+      "enableshadows": "",
       "import": "インポート",
       "importobjects": "オブジェクトをインポート",
       "layers": "レイヤ",
       "objects": "オブジェクト",
       "supportedformats": "サポートされている形式: GLTF",
+      "sync2dlayers": "",
       "zoomtoobject": "オブジェクトにズーム"
     },
     "linkfeatureform": {
@@ -602,6 +610,7 @@
       "rotation": "回転",
       "scale": "縮尺",
       "series": "シリーズを印刷",
+      "seriesgrid": "",
       "submit": "印刷"
     },
     "qtdesignerform": {
@@ -947,14 +956,18 @@
     "view3d": {
       "storingstate": ""
     },
-    "viewshed": {
-      "cubemap": ""
-    },
     "viewshed3d": {
+      "bias": "",
+      "coloring": "",
+      "frustum": "",
+      "includeterrain": "",
       "maxDistance": "",
       "observerpos": "",
       "occludedcolor": "",
+      "omnidirectional": "",
+      "setfromcamera": "",
       "showgizmo": "",
+      "terrainres": "",
       "visiblecolor": ""
     },
     "visibilitypreset": {
