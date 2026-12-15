@@ -48,8 +48,7 @@ export default function withTooltip(tooltipContents, props = {}, align = 'center
             tooltip.style.left = `${Math.min(tooltip.srcPos.x + 5, appRect.right - width - 5)}px`;
         }
     };
-    const hideTooltip = (ev, target = undefined) => {
-        props.onMouseLeave?.(ev);
+    const hideTooltip = (ev, target = undefined, tooltip = undefined) => {
         target = target ?? ev.currentTarget;
         clearTimeout(target.tooltipTimeout);
         delete target.tooltipTimeout;
@@ -63,7 +62,6 @@ export default function withTooltip(tooltipContents, props = {}, align = 'center
         }
     };
     const scheduleShowTooltip = (ev) => {
-        props.onMouseMove?.(ev);
         if (!tooltipContents) {
             return;
         }
@@ -111,8 +109,8 @@ export default function withTooltip(tooltipContents, props = {}, align = 'center
 
     return {
         ...props,
-        onMouseMove: scheduleShowTooltip,
-        onMouseLeave: hideTooltip,
+        onMouseMove: ev => { props.onMouseMove?.(ev); scheduleShowTooltip(ev); },
+        onMouseLeave: ev => { props.onMouseLeave?.(ev); hideTooltip(ev); },
         ref: onRef
     };
 }
