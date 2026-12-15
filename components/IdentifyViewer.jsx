@@ -157,8 +157,24 @@ class IdentifyViewer extends React.Component {
                 this.props.addLayerFeatures(layer, Object.values(results).flat(), true);
             }
         }
+        // Update table selection
+        if (this.props.identifyResults !== prevProps.identifyResults) {
+            this.setState(state => {
+                const newTableSelection = {...state.tableSelection};
+                Object.entries(this.props.identifyResults).forEach(([key, features]) => {
+                    if (key in newTableSelection) {
+                        const featureIds = features.reduce((res, feature) => {
+                            res.add(feature.id);
+                            return res;
+                        }, new Set());
+                        newTableSelection[key] = Object.fromEntries(Object.entries(newTableSelection[key]).filter(([fid, feature]) => featureIds.has(fid)));
+                    }
+                });
+                this.setState({tableSelection: newTableSelection});
+            });
+        }
         // Update current result highlighting
-        if (this.state.currentResult !== prevState.currentResult || this.props.showHighlight !== prevProps.showHighlight) {
+        if (this.state.currentResult !== prevState.currentResult || this.props.showHighlight !== prevProps.showHighlight || this.state.tableSelection !== prevState.tableSelection) {
             this.setHighlightedFeatures(null);
         }
         // Update page size when toggling multi-view
