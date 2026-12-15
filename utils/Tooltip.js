@@ -53,7 +53,7 @@ export default function withTooltip(tooltipContents, props = {}, align = 'center
         target = target ?? ev.currentTarget;
         clearTimeout(target.tooltipTimeout);
         delete target.tooltipTimeout;
-        const tooltip = target.popoverTargetElement;
+        tooltip = tooltip ?? target.popoverTargetElement;
         if (tooltip) {
             tooltip.hidePopover();
             tooltip.remove();
@@ -92,7 +92,7 @@ export default function withTooltip(tooltipContents, props = {}, align = 'center
                 target.observer = new MutationObserver(() => {
                     if (!target.isConnected) {
                         // Trigger element was removed from the DOM
-                        hideTooltip(null, target);
+                        hideTooltip(null, target, tooltip);
                     }
                 });
                 target.observer.observe(ev.view.document.body, { childList: true, subtree: true });
