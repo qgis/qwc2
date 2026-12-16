@@ -15,9 +15,8 @@ import LocaleUtils from '../utils/LocaleUtils';
 import MapUtils from '../utils/MapUtils';
 import Request from '../utils/Request';
 import ResourceRegistry from '../utils/ResourceRegistry';
-
 import '@panoramax/web-viewer';
-import '@panoramax/web-viewer/build/index.css';
+
 import './style/Panoramax.css';
 
 
@@ -81,6 +80,10 @@ class Panoramax extends React.Component {
     }
     componentDidMount() {
         document.addEventListener('keydown', this.handleKeyDown);
+        const hadExports = typeof window.exports !== 'undefined';
+        if (!hadExports) {
+            window.exports = {};
+        }
     }
     componentDidUpdate(prevProps, prevState) {
         if (!prevProps.active && this.props.active) {
@@ -110,7 +113,7 @@ class Panoramax extends React.Component {
         this.props.removeLayer('panoramax-recordings');
         this.props.removeLayer('panoramaxselection');
         this.setState({ selectionGeom: null, queryData: null, lon: null, lat: null, selectionActive: null, yaw: null, currentTooltip: '', viewerInitialized: false });
-        this.viewer?.select(null, null, true);
+        this.viewer = null;
     };
     onClose = () => {
         if (this.props.active) {
@@ -149,21 +152,11 @@ class Panoramax extends React.Component {
                                     picture={queryData.queryImage}
                                     ref={this.viewerRef}
                                     sequence={queryData.querySequence}
-                                    style={{ width: '100%', height: 'calc(100% + 0.5em)' }}
-                                    widgets={false}
+                                    style={{ width: '100%', height: '100%' }}
+                                    widgets="false"
                                 >
-                                    <p className="panoramax-widget" slot="bottom-left">
-                                        {new Date(queryData.queryDate).toLocaleString(undefined, {
-                                            year: 'numeric',
-                                            month: 'long',
-                                            day: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                            second: '2-digit',
-                                            timeZoneName: 'short'
-                                        })}
-                                    </p>
-                                    <p className="panoramax-widget" slot="bottom-right">{queryData.querySource}</p>
+                                    <pnx-time-travel slot="bottom-right"/>
+                                    <pnx-widget-legend ref={el => {if (el) {el.focus = "pic"; el.picture = queryData.queryImage;}}}slot="top-left"/>
                                 </pnx-photo-viewer>
                             )}
                         </div>

@@ -51,6 +51,16 @@ module.exports = (env, argv) => {
         snapshot: {
             managedPaths: [/(.*(\\|\/)node_modules(\\|\/)(?!qwc2))/]
         },
+        ignoreWarnings: [
+            {
+                module: /node_modules[\\/]maplibre-gl/,
+                message: /Critical dependency: the request of a dependency is an expression/
+            },
+            {
+                module: /node_modules[\\/]@panoramax[\\/]web-viewer/,
+                message: /Critical dependency: the request of a dependency is an expression/
+            }
+        ],
         plugins: [
             new webpack.DefinePlugin({
                 'process.env': {
@@ -79,10 +89,32 @@ module.exports = (env, argv) => {
         module: {
             rules: [
                 {
+                    test: /\.m?js$/,
+                    include: /node_modules[\\/]@photo-sphere-viewer/,
+                    resolve: {
+                        alias: {
+                            three$: path.resolve(__dirname, 'node_modules/@photo-sphere-viewer/core/node_modules/three')
+                        }
+                    }
+                },
+                {
                     test: /\.css$/,
-                    use: [
-                        {loader: 'style-loader'},
-                        {loader: 'css-loader'}
+                    oneOf: [
+                        {
+                            with: { type: 'css' },
+                            use: [
+                                {
+                                    loader: 'css-loader',
+                                    options: { exportType: 'css-style-sheet' }
+                                }
+                            ]
+                        },
+                        {
+                            use: [
+                                {loader: 'style-loader'},
+                                {loader: 'css-loader'}
+                            ]
+                        }
                     ]
                 },
                 {
