@@ -4,6 +4,7 @@ div.settings3d-body table {
 
 div.settings3d-body table td {
     padding: 0 0.25em;
+    white-space: nowrap;
 }
 
 div.settings3d-body table td:nth-child(2) {
