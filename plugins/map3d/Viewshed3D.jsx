@@ -222,7 +222,7 @@ export default class Viewshed3D extends React.Component {
                         sceneTarget.x, sceneTarget.y
                     ]) ?? 0;
                 }
-                sceneTarget.z += 10;
+                sceneTarget.z += 5;
                 newState.observerPos = {x: sceneTarget.x, y: sceneTarget.y, z: sceneTarget.z};
                 newState.observerDir = {x: 0, y: 1, z: 0};
 
@@ -399,7 +399,7 @@ export default class Viewshed3D extends React.Component {
             const y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
             const inter = this.props.sceneContext.getSceneIntersection(x, y, false);
             if (inter) {
-                const z = this.state.zMode === 'terrain' ? inter.point.z + this.state.relHeight : inter.point.z;
+                const z = inter.point.z + 5;
                 const pos = new Vector3(inter.point.x, inter.point.y, z);
                 this.setObserverPosition(pos, this.state.observerDir);
                 if (this.state.mode === 'frustum') {
