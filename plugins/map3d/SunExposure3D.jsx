@@ -106,7 +106,7 @@ export default class SunExposure3D extends React.Component {
                             </tr>
                             <tr>
                                 <td>{LocaleUtils.tr("sunexposure3d.spatialres")}</td>
-                                <td><NumberInput decimals={1} max={50} min={0.5} onChange={value => this.setState({spatialResolution: value})} suffix=" m" value={this.state.spatialResolution} /></td>
+                                <td><NumberInput decimals={1} max={50} min={0.1} onChange={value => this.setState({spatialResolution: value})} suffix=" m" value={this.state.spatialResolution} /></td>
                             </tr>
                             <tr>
                                 <td>{LocaleUtils.tr("sunexposure3d.tempres")}</td>
