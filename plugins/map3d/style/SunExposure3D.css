@@ -22,10 +22,15 @@ div.sunexposure3d-result-controls {
     padding-top: 0.25em;
 }
 
-div.sunexposure3d-visualization {
+div.sunexposure3d-result-control {
     display: flex;
     align-items: center;
     gap: 0.25em;
+}
+
+div.sunexposure3d-result-control > select,
+div.sunexposure3d-result-control > input {
+    flex: 1 1 auto;
 }
 
 div.sunexposure3d-colormap {
@@ -39,8 +44,4 @@ div.sunexposure3d-gradient-labels {
     display: flex;
     justify-content: space-between;
     font-size: small;
-}
-
-div.sunexposure3d-visualization select {
-    flex: 1 1 auto;
 }

@@ -47,6 +47,7 @@ export default class SunExposure3D extends React.Component {
         temporalResolution: 15,
         visualization: 'irradiation',
         pointCloudEntity: null,
+        pointSize: 5,
         colorMaps: null,
         helpersVisible: false,
         terrain: true
@@ -152,9 +153,9 @@ export default class SunExposure3D extends React.Component {
 
         return (
             <div className="sunexposure3d-result-controls">
-                <div className="sunexposure3d-visualization">
+                <div className="sunexposure3d-result-control">
                     <span>
-                        Visualization
+                        {LocaleUtils.tr("sunexposure3d.visualization")}
                     </span>
                     <select onChange={this.setVisualization} value={this.state.visualization}>
                         <option value="irradiation">{LocaleUtils.tr("sunexposure3d.irradiation")}</option>
@@ -168,6 +169,12 @@ export default class SunExposure3D extends React.Component {
                     <span>{units[attr]}</span>
                     <span>{gradMax}</span>
                 </div>
+                <div className="sunexposure3d-result-control">
+                    <span>
+                        {LocaleUtils.tr("sunexposure3d.pointsize")}
+                    </span>
+                    <input max={20} min={1} onChange={this.setPointSize} type="range" value={this.state.pointSize} />
+                </div>
                 <div className="button-bar">
                     <Button onClick={this.clearResult}>
                         <Icon icon="clear" /><span>{LocaleUtils.tr("common.clear")}</span>
@@ -179,6 +186,13 @@ export default class SunExposure3D extends React.Component {
     setVisualization = (ev) => {
         this.state.pointCloudEntity.setActiveAttribute(ev.target.value);
         this.setState({visualization: ev.target.value});
+    };
+    setPointSize = (ev) => {
+        this.setState(state => {
+            const pointSize = parseInt(ev.target.value, 10);
+            state.pointCloudEntity.pointSize = pointSize;
+            return {pointSize: pointSize};
+        });
     };
     clearResult = () => {
         this.props.sceneContext.getMap().instance.remove(this.state.pointCloudEntity);
@@ -300,6 +314,8 @@ export default class SunExposure3D extends React.Component {
             result.entity.setAttributeColorMap('hoursOfSunlight', colorMaps.hoursOfSunlight);
 
             result.entity.setActiveAttribute("irradiation");
+
+            result.entity.pointSize = this.state.pointSize;
 
             this.setState({busy: false, pointCloudEntity: result.entity, colorMaps: colorMaps});
         });
