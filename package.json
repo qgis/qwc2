@@ -16,6 +16,7 @@
         "geospatial"
     ],
     "dependencies": {
+        "@bertt/3dtilesrenderer-outline-plugin": "^1.0.2",
         "@furkot/webfonts-generator": "^2.0.3",
         "@giro3d/giro3d": "^3.0.0",
         "@kayahr/text-encoding": "^2.1.0",

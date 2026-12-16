@@ -10,6 +10,7 @@ import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom';
 import {connect} from 'react-redux';
 
+import {GLTFCesiumPrimitiveOutlineExtension} from '@bertt/3dtilesrenderer-outline-plugin';
 import Coordinates from '@giro3d/giro3d/core/geographic/Coordinates';
 import CoordinateSystem from '@giro3d/giro3d/core/geographic/CoordinateSystem';
 import Ellipsoid from '@giro3d/giro3d/core/geographic/Ellipsoid';
@@ -472,8 +473,17 @@ class Map3D extends React.Component {
         });
     };
     importTiles3D = (url, objectId, addToLayerTree = false, treeOptions = {}, showEditTool = false, matrix = null, label = null) => {
+        const gltfExtPlugins = [];
+        if (treeOptions.showOutline) {
+            const outlineOptions = {
+                showOutline: treeOptions.showOutline,
+                outlineColor: treeOptions.outlineColor ?? 0x000000
+            };
+            gltfExtPlugins.push(parser => new GLTFCesiumPrimitiveOutlineExtension(parser, outlineOptions));
+        }
         const tiles = new Tiles3D({
-            url: MiscUtils.resolveAssetsPath(url)
+            url: MiscUtils.resolveAssetsPath(url),
+            gltfExtPlugins: gltfExtPlugins
         });
         // Recenter tile group (so that origin of transform tool is in the center of the tileset)
         tiles.tiles.addEventListener('load-tileset', ({tileset}) => {
