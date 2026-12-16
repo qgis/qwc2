@@ -267,6 +267,7 @@ export default class SunExposure3D extends React.Component {
         ];
     };
     computeArea = (ev) => {
+        this.drawLayer.source.clear();
         if (this.state.pointCloudEntity) {
             this.props.sceneContext.getMap().instance.remove(this.state.pointCloudEntity);
         }
