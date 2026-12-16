@@ -846,13 +846,16 @@
     },
     "sunexposure3d": {
       "end": "Fine",
+      "hint": "Seleziona l'area di calcolo sulla mappa...",
       "hoursOfSunlight": "Ore di sole",
       "includeterrain": "Includi terreno",
       "irradiation": "Irradiazione",
       "meanIrradiance": "Intensità media di irraggiamento",
+      "pointsize": "Dimensione punti",
       "spatialres": "Risoluzione spaziale",
       "start": "Inizio",
-      "tempres": "Risoluzione temporale"
+      "tempres": "Risoluzione temporale",
+      "visualization": "Visualizzazione"
     },
     "themelayerslist": {
       "addanyway": "Aggiungi comunque",

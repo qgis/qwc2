@@ -846,13 +846,16 @@
     },
     "sunexposure3d": {
       "end": "End time",
+      "hint": "Select computation area on the map...",
       "hoursOfSunlight": "Hours of sunlight",
       "includeterrain": "Include terrain",
       "irradiation": "Irradiation",
       "meanIrradiance": "Mean irradiance",
+      "pointsize": "Point size",
       "spatialres": "Spatial res.",
       "start": "Start time",
-      "tempres": "Temporal res."
+      "tempres": "Temporal res.",
+      "visualization": "Visualization"
     },
     "themelayerslist": {
       "addanyway": "Add anyway",

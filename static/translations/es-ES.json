@@ -846,13 +846,16 @@
     },
     "sunexposure3d": {
       "end": "",
+      "hint": "",
       "hoursOfSunlight": "",
       "includeterrain": "",
       "irradiation": "",
       "meanIrradiance": "",
+      "pointsize": "",
       "spatialres": "",
       "start": "",
-      "tempres": ""
+      "tempres": "",
+      "visualization": ""
     },
     "themelayerslist": {
       "addanyway": "Agregar de todas formas",

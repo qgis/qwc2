@@ -39,7 +39,7 @@ export default class SunExposure3D extends React.Component {
     };
     state = {
         busy: false,
-        exportPolygon: null,
+        computeArea: null,
         date: "",
         start: "09:00",
         end: "11:00",
@@ -81,16 +81,15 @@ export default class SunExposure3D extends React.Component {
         this.drawTool = null;
         this.props.sceneContext.map.removeLayer(this.drawLayer, {dispose: true});
         this.drawLayer = null;
-        this.setState({busy: false, exportPolygon: null});
+        this.setState({busy: false, computeArea: null});
     };
     formatChanged = (ev) => {
         this.setState({selectedFormat: ev.target.value});
     };
     renderBody = () => {
-        const computeDisabled = this.state.busy || this.state.exportPolygon === null;
         return (
             <div className="sunexposure3d-body">
-                <form onSubmit={this.computeArea}>
+                <form disabled={this.state.busy} onSubmit={this.computeArea}>
                     <table className="sunexposure3d-options-table">
                         <tbody>
                             <tr>
@@ -119,11 +118,15 @@ export default class SunExposure3D extends React.Component {
                             </tr>
                         </tbody>
                     </table>
-                    <div className="button-bar">
-                        <Button disabled={computeDisabled} type="submit">
-                            {this.state.busy ? (<Spinner />) : (<Icon icon="ok" />)}
-                            <span>{this.state.busy ? LocaleUtils.tr("common.wait") : LocaleUtils.tr("common.compute")}</span>
-                        </Button>
+                    <div className="sunexposure3d-button-bar">
+                        {!this.state.computeArea ? (
+                            <i>{LocaleUtils.tr("sunexposure3d.hint")}</i>
+                        ) : (
+                            <Button disabled={this.state.busy} type="submit">
+                                {this.state.busy ? (<Spinner />) : (<Icon icon="ok" />)}
+                                <span>{this.state.busy ? LocaleUtils.tr("common.wait") : LocaleUtils.tr("common.compute")}</span>
+                            </Button>
+                        )}
                     </div>
                     {this.state.pointCloudEntity ? this.renderResultControls() : null}
                 </form>
@@ -237,7 +240,7 @@ export default class SunExposure3D extends React.Component {
         });
         this.drawLayer.source.addFeature(feature);
         this.props.sceneContext.scene.remove(polygon);
-        this.setState({exportPolygon: polygon.points});
+        this.setState({computeArea: polygon.points});
 
         // Setup for next selection
         this.restart();
@@ -269,7 +272,7 @@ export default class SunExposure3D extends React.Component {
         }
         ev.preventDefault();
         this.setState({busy: true, pointCloudEntity: null, colorMaps: null, visualization: 'irradiation'});
-        const box = new Box3().setFromPoints([...this.state.exportPolygon]);
+        const box = new Box3().setFromPoints([...this.state.computeArea]);
         box.min.setZ(0);
         box.max.setZ(8000);
         const [yyyy, mm, dd] = this.state.date.split("-").map(Number);

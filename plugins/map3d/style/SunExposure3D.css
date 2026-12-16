@@ -12,7 +12,11 @@ table.sunexposure3d-options-table td input {
     width: 100%;
 }
 
-div.sunexposure3d-body div.button-bar button {
+div.sunexposure3d-button-bar {
+    text-align: center;
+}
+
+div.sunexposure3d-button-bar > button {
     width: 100%
 }
 

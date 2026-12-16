@@ -845,13 +845,16 @@
     },
     "sunexposure3d": {
       "end": "Heure de fin",
+      "hint": "Sélectionner la zone de calcul sur la carte...",
       "hoursOfSunlight": "Heures d’ensoleillement",
       "includeterrain": "Inclure le terrain",
       "irradiation": "Irradiation",
       "meanIrradiance": "Irradiance moyenne",
+      "pointsize": "Taille des points",
       "spatialres": "Résolution spatiale",
       "start": "Heure de début",
-      "tempres": "Résolution temporelle"
+      "tempres": "Résolution temporelle",
+      "visualization": "Visualisation"
     },
     "themelayerslist": {
       "addanyway": "Ajouter quand même",
