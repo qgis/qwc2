@@ -2,7 +2,7 @@ div.overview-map {
     position: absolute;
     bottom: 0;
     right: 0;
-    z-index: 101;
+    z-index: 103;
 }
 
 div.overview-map > button {
@@ -16,7 +16,7 @@ div.overview-map > button {
     background-color: var(--map-button-bg-color)!important;
     border: 0!important;
     outline: 0;
-    z-index: 101;
+    z-index: 104;
     border-radius: 2px;
     font-weight: bold;
 }
