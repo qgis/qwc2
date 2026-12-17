@@ -215,6 +215,10 @@ class ObliqueView extends React.Component {
                         <Icon icon="plus" onClick={() => this.changeZoom(+1)} />
                         <Icon icon="minus" onClick={() => this.changeZoom(-1)} />
                     </div>
+
+                    <div className="obliqueview-nav-home">
+                        <Icon icon="home" onClick={this.home} />
+                    </div>
                     {basemap && this.state.datasetConfig ? (
                         <OlLayer map={this.map} options={{...basemap, opacity: obliqueConfig.backgroundOpacity ?? 127}} projection={this.state.datasetConfig.crs} zIndex={-1} />
                     ) : null}
@@ -260,6 +264,9 @@ class ObliqueView extends React.Component {
     };
     changeZoom = (delta) => {
         this.setState(state => ({currentZoom: Math.max(0, Math.min(state.currentZoom + delta, this.props.scales.length - 1))}));
+    };
+    home = () => {
+        this.map.getView().setCenter(ol.extent.getCenter(this.state.datasetConfig.extent));
     };
     queryDatasetConfig = () => {
         const obliqueImageryServiceUrl = ConfigUtils.getConfigProp('obliqueImageryServiceUrl');
