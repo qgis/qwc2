@@ -289,7 +289,7 @@ class ResizeableWindow extends React.Component {
             zIndex: splitTopAndBottomBar ? 110 : this.props.baseZIndex + this.props.windowStacking.findIndex(item => item === this.id)
         };
         return (
-            <div className="resizeable-window-container" key="InternalWindow" ref={this.setInitialSize} style={containerStyle}>
+            <div className="resizeable-window-container" key="InternalWindow" ref={this.initContainer} style={containerStyle}>
                 {this.props.visible && this.state.geometry ? this.renderInternalWindow() : null}
             </div>
         );
@@ -383,11 +383,14 @@ class ResizeableWindow extends React.Component {
             this.props.raiseWindow(this.id);
         }
     };
-    setInitialSize = (container) => {
+    initContainer = (container) => {
         if (!container) {
             return;
         }
         const withinMapContainer = !!container.closest('.map-container');
+        this.setState({withinMapContainer}, () => this.setInitialSize(container));
+    };
+    setInitialSize = (container) => {
         const initialX = this.transformPercentage(this.props.initialX, container.offsetWidth);
         const initialY = this.transformPercentage(this.props.initialY, container.offsetHeight);
         const width = Math.min(this.transformPercentage(this.props.initialWidth, container.offsetWidth), container.offsetWidth);
@@ -411,7 +414,7 @@ class ResizeableWindow extends React.Component {
             const dockSize = ["left", "right"].includes(dockSide) ? geometry.width : geometry.height;
             this.props.setSplitScreen(this.id, dockSide, dockSize, this.props.splitTopAndBottomBar);
         }
-        this.setState({geometry: geometry, withinMapContainer: withinMapContainer});
+        this.setState({geometry: geometry});
     };
     transformPercentage = (size, containerSize) => {
         if (typeof size === "string") {
