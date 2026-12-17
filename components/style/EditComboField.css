@@ -15,6 +15,7 @@ div.edit-multi-select {
     max-height: 5em;
     overflow-y: auto;
     text-align: left;
+    min-height: 2em;
 }
 
 div.edit-multi-select label > input {
