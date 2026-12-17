@@ -40,7 +40,7 @@ export function createLabelObject(text, pos, sceneContext, offset, parentObject 
     labelObject.updateMatrixWorld();
     // Leader line
     const style = getComputedStyle(sceneContext.scene.viewport);
-    const leaderLineColor = labelEl.style.backgroundColor || style.getPropertyValue('--label-3d-leaderline-color').trim();
+    const leaderLineColor = labelEl.style.leaderLineColor || style.getPropertyValue('--label-3d-leaderline-color').trim();
     const leaderLineWidth = parseFloat(style.getPropertyValue('--label-3d-leaderline-width').trim()) ?? 2;
 
     const linegeom = new MeshLine();
@@ -86,6 +86,10 @@ export function updateObjectLabel(sceneObject, sceneContext) {
             }
             if (labelStyle.outlineColor) {
                 labelObject.element.style.borderColor = `rgb(${labelStyle.outlineColor.join(",")})`;
+            }
+            if (labelStyle.leaderLineColor) {
+                const c = labelStyle.leaderLineColor;
+                labelObject.children[0].material.color.set(c[0] / 255, c[1] / 255, c[2] / 255);
             }
             if (sceneObject.userData.labelOffset !== undefined && sceneObject.userData.labelOffset !== labelObject.userData.offset) {
                 labelObject.position.z += sceneObject.userData.labelOffset - labelObject.userData.offset;

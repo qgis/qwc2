@@ -8,6 +8,7 @@
 
 import React from "react";
 
+import parseCSSColor from "parse-css-color";
 import PropTypes from "prop-types";
 
 import ConfigUtils from "../../../utils/ConfigUtils";
@@ -23,18 +24,29 @@ import {updateObjectLabel} from "../utils/MiscUtils3D";
 import './style/LabelSettings3D.css';
 
 
-const DefaultLabelStyle = {
-    textSize: 10,
-    textColor: [255, 255, 255],
-    bgColor: [41, 120, 180, 0.75],
-    outlineColor: [255, 255, 255]
-};
-
 export default class LabelSettings3D extends React.PureComponent {
     static propTypes = {
         object3d: PropTypes.object,
         sceneContext: PropTypes.object
     };
+    constructor(props) {
+        super(props);
+        const style = getComputedStyle(this.props.sceneContext.scene.viewport);
+
+        const textSize = parseFloat(style.getPropertyValue('--label-3d-text-size').trim()) || 10;
+        const textColor = parseCSSColor(style.getPropertyValue('--label-3d-text-color').trim()) ?? {values: [255, 255, 255]};
+        const bgColor = parseCSSColor(style.getPropertyValue('--label-3d-bg-color').trim()) ?? {values: [41, 120, 180], alpha: 0.75};
+        const outlineColor = parseCSSColor(style.getPropertyValue('--label-3d-frame-border').trim().split(/\s+/).slice(-1)[0]) ?? {values: [255, 255, 255]};
+        const leaderLineColor = parseCSSColor(style.getPropertyValue('--label-3d-leaderline-color').trim()) ?? {values: [57, 136, 196]};
+
+        this.defaultStyle = {
+            textSize: textSize,
+            textColor: textColor.values,
+            bgColor: [...bgColor.values, bgColor.alpha],
+            outlineColor: outlineColor.values,
+            leaderLineColor: leaderLineColor.values
+        };
+    }
     componentDidMount() {
         this.componentDidUpdate({});
     }
@@ -42,7 +54,7 @@ export default class LabelSettings3D extends React.PureComponent {
         if (this.props.object3d !== prevProps.object3d) {
             const defaultLabelOffset = ConfigUtils.getPluginConfig("View3D")?.cfg?.defaultLabelOffset ?? 80;
             this.setState({
-                ...DefaultLabelStyle,
+                ...this.defaultStyle,
                 ...this.props.object3d.userData.labelStyle,
                 label: this.props.object3d.userData.label || "",
                 labelOffset: this.props.object3d.userData.labelOffset ?? defaultLabelOffset,
@@ -91,7 +103,12 @@ export default class LabelSettings3D extends React.PureComponent {
                                 </tr>
                                 <tr>
                                     <td>{LocaleUtils.tr("draw3d.leaderLine")}</td>
-                                    <td><ToggleSwitch active={this.state.labelLeaderLine} onChange={this.toggleLabelLeaderLine} /></td>
+                                    <td>
+                                        <div>
+                                            <ToggleSwitch active={this.state.labelLeaderLine} onChange={this.toggleLabelLeaderLine} />
+                                            <ColorButton alpha={false} color={this.state.leaderLineColor} onColorChanged={this.setLeaderLineColor} />
+                                        </div>
+                                    </td>
                                 </tr>
                             </tbody>
                         </table>
@@ -114,6 +131,9 @@ export default class LabelSettings3D extends React.PureComponent {
     };
     setOutlineColor = (outlineColor) => {
         this.updateLabelStyle({outlineColor});
+    };
+    setLeaderLineColor = (leaderLineColor) => {
+        this.updateLabelStyle({leaderLineColor});
     };
     setLabel = (label) => {
         if (!this.props.object3d.userData.textOnly || label) {
