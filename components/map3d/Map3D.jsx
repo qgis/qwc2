@@ -1442,12 +1442,7 @@ class Map3D extends React.Component {
                 const target = this.state.sceneContext.scene.view.controls.target;
                 const layers = Object.entries(this.state.sceneContext.colorLayers).map(([layerId, options]) => ({
                     id: layerId,
-                    options: {
-                        visibility: options.visibility,
-                        opacity: options.opacity,
-                        extrusionHeight: options.extrusionHeight,
-                        expanded: options.expanded
-                    }
+                    options: options
                 }));
                 resolve({
                     state: {
