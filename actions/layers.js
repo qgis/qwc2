@@ -44,7 +44,7 @@ export const LayerRole = {
 
 
 export function addLayer(layer, pos = null, options = null) {
-    return dispatch => {
+    return (dispatch, getState) => {
         dispatch({
             type: ADD_LAYER,
             layer: layer,
@@ -55,7 +55,7 @@ export function addLayer(layer, pos = null, options = null) {
             type: SET_LAYER_METADATA,
             id: layer.id,
             metadata: result
-        }));
+        }), getState().theme.current);
     };
 }
 
@@ -124,7 +124,7 @@ export function addThemeSublayer(layer) {
             type: SET_LAYER_METADATA,
             id: layerId,
             metadata: result
-        }));
+        }), getState().theme.current);
     };
 }
 
@@ -200,7 +200,7 @@ export function removeAllLayers() {
 }
 
 export function replacePlaceholderLayer(id, layer) {
-    return dispatch => {
+    return (dispatch, getState) => {
         dispatch({
             type: REPLACE_PLACEHOLDER_LAYER,
             id: id,
@@ -210,7 +210,7 @@ export function replacePlaceholderLayer(id, layer) {
             type: SET_LAYER_METADATA,
             id: id,
             metadata: result
-        }));
+        }), getState().theme.current);
     };
 }
 

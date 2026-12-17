@@ -1285,7 +1285,7 @@ const LayerUtils = {
         }
         return newLayer;
     },
-    queryLayerMetadata(layer, callback) {
+    queryLayerMetadata(layer, callback, theme) {
         if (!layer) {
             callback({});
         }
@@ -1318,7 +1318,7 @@ const LayerUtils = {
                 resolve();
             }));
         }
-        if (layer.type === 'wms' && layer.url && layer.role !== LayerRole.BACKGROUND && ConfigUtils.getConfigProp("dynamicallyQueryLayerDimensions")) {
+        if (layer.type === 'wms' && layer.url && layer.role !== LayerRole.BACKGROUND && ConfigUtils.getConfigProp("dynamicallyQueryLayerDimensions", theme)) {
             // Re-query capabilities for up-to-date time dimension values
             const params = {SERVICE: 'WMS', REQUEST: 'GetProjectSettings'};
             metadataRequests.push(new Promise(resolve => {
