@@ -1439,7 +1439,9 @@ class Map3D extends React.Component {
         return new Promise(resolve => {
             Promise.all(promises).then(objects => {
                 const camera = this.state.sceneContext.scene.view.camera.position;
-                const target = this.state.sceneContext.scene.view.controls.target;
+                const controls = this.state.sceneContext.scene.view.controls;
+                const personHeight = controls.personHeight;
+                const target = personHeight !== undefined ? controls.lookAt : controls.target;
                 const layers = Object.entries(this.state.sceneContext.colorLayers).map(([layerId, options]) => ({
                     id: layerId,
                     options: options
@@ -1449,7 +1451,7 @@ class Map3D extends React.Component {
                         objects: objects,
                         colorLayers: layers,
                         baseLayer: this.state.sceneContext.baseLayers.find(layer => layer.visibility === true)?.name || "",
-                        personHeight: this.state.sceneContext.scene.view.controls.personHeight ?? 0,
+                        personHeight: controls.personHeight ?? 0,
                         camera: [camera.x, camera.y, camera.z],
                         target: [target.x, target.y, target.z],
                         ...Object.entries(this.stateSerializers).reduce((res, [name, func]) => ({...res, [name]: func()}), {})
