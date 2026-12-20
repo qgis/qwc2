@@ -192,9 +192,14 @@ class MapControls3D extends React.Component {
         }
     };
     home = () => {
-        const extent = this.props.sceneContext.map.extent;
-        const bounds = [extent.west, extent.south, extent.east, extent.north];
-        this.setViewToExtent(bounds);
+        if (this.state.firstPerson) {
+            // Just reset angles
+            this.resetTilt();
+        } else {
+            const extent = this.props.sceneContext.map.extent;
+            const bounds = [extent.west, extent.south, extent.east, extent.north];
+            this.setViewToExtent(bounds);
+        }
     };
     setViewToExtent = (bounds, angle = 0) => {
         const center = {
