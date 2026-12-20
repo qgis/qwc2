@@ -64,6 +64,9 @@ export default class FirstPersonControls3D extends Controls {
         this.enabled = true;
     }
     disconnect() {
+        if (!this.enabled) {
+            return;
+        }
         this.enabled = false;
         this.sceneContext.scene.view.setControls(null);
 

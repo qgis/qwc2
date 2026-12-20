@@ -38,6 +38,10 @@ export default class OrbitControls3D extends MapControls {
         this.sceneContext.scene.view.setControls(this);
     }
     disconnect() {
+        if (!this.enabled) {
+            return;
+        }
+        this.stopAnimations();
         this.animationId = null;
         this.enabled = false;
         this.sceneContext.scene.view.setControls(null);
