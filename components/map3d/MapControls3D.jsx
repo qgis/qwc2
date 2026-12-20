@@ -69,8 +69,10 @@ class MapControls3D extends React.Component {
         this.fpcontrols.addEventListener('change', this.updateFpUrlParams);
 
         sceneElement.addEventListener('dblclick', this.switchToFirstPersonView);
-        props.onControlsSet(this);
         this.updateUrlParams();
+    }
+    componentDidMount() {
+        this.props.onControlsSet(this);
     }
     unload = (el) => {
         // componentWillUnmount is called too early, so do cleanup when the element is actually removed
