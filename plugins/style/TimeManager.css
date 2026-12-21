@@ -28,13 +28,8 @@ div.time-manager-options-menubutton {
     position: relative;
 }
 
-div.time-manager-toolbar-controls > *:not(:last-child) {
+div.time-manager-toolbar-controls > *:not(:last-child):not(:empty) {
     margin-right: 1em;
-}
-
-div.time-manager-toolbar input,
-div.time-manager-toolbar select {
-    width: 6em;
 }
 
 div.time-manager-toolbar div.ToggleSwitch {
@@ -42,7 +37,7 @@ div.time-manager-toolbar div.ToggleSwitch {
     margin-left: 0.25em;
 }
 
-span.time-manager-toolbar-block {
+div.time-manager-toolbar-block {
     display: flex;
     align-items: center;
     white-space: nowrap;

@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import ReactDOM from 'react-dom';
 import {connect} from 'react-redux';
 
 import dayjs from 'dayjs';
@@ -17,6 +18,8 @@ import {addLayerFeatures, removeLayer, LayerRole} from '../../actions/layers';
 import LocaleUtils from '../../utils/LocaleUtils';
 import MiscUtils from '../../utils/MiscUtils';
 import withTooltip from '../../utils/Tooltip';
+import Icon from '../Icon';
+import Button from '../widgets/Button';
 import Input from '../widgets/Input';
 import Spinner from '../widgets/Spinner';
 
@@ -26,11 +29,13 @@ import './style/TimelineFeaturesSlider.css';
 class TimelineFeaturesSlider extends React.Component {
     static propTypes = {
         addLayerFeatures: PropTypes.func,
+        childToolbuttonsPortal: PropTypes.func,
         computePixelFromTime: PropTypes.func,
         computeTimeFromPixel: PropTypes.func,
         currentTimestamp: PropTypes.number,
         cursorFormat: PropTypes.string,
         dateFormat: PropTypes.string,
+        dateTimeWidgetLocation: PropTypes.string,
         displayMode: PropTypes.string,
         endTime: PropTypes.object,
         markerConfiguration: PropTypes.object,
@@ -84,8 +89,8 @@ class TimelineFeaturesSlider extends React.Component {
         const sliderGeom = {
             top: 5
         };
-        return (
-            <div className="timeline-slider-container">
+        return [(
+            <div className="timeline-slider-container" key="Container">
                 <div className="timeline-slider" onPointerDown={this.pickCurrentTimestamp}>
                     {this.props.displayMode === "features" ? this.renderTimeFeatures(sliderGeom) : null}
                     {this.props.displayMode === "layers" ? this.renderTimeLayers(sliderGeom) : null}
@@ -98,7 +103,9 @@ class TimelineFeaturesSlider extends React.Component {
                     </div>
                 ) : null}
             </div>
-        );
+        ),
+        this.props.childToolbuttonsPortal && ReactDOM.createPortal(this.renderToolbuttons(), this.props.childToolbuttonsPortal)
+        ];
     }
     renderCursor = (timestamp) => {
         if (this.props.timeEnabled) {
@@ -108,14 +115,29 @@ class TimelineFeaturesSlider extends React.Component {
             };
             return (
                 <div className="timeline-slider-cursor" style={cursorStyle}>
-                    <div className="timeline-slider-cursor-label">
-                        {this.props.cursorFormat.includes("date") ? (
-                            <div><Input onChange={this.setCursorDate} required type="date" value={dayjs(timestamp).format('YYYY-MM-DD')} /></div>
-                        ) : null}
-                        {this.props.cursorFormat.includes("time") ? (
-                            <div><Input onChange={this.setCursorTime} required type="time" value={dayjs(timestamp).format("HH:mm:ss")} /></div>
-                        ) : null}
-                    </div>
+                    {this.props.dateTimeWidgetLocation === 'cursor' && (
+                        <div className="timeline-slider-cursor-label">
+                            {this.props.cursorFormat.includes("date") ? (
+                                <div><Input onChange={this.setCursorDate} required type="date" value={dayjs(timestamp).format('YYYY-MM-DD')} /></div>
+                            ) : null}
+                            {this.props.cursorFormat.includes("time") ? (
+                                <div><Input onChange={this.setCursorTime} required type="time" value={dayjs(timestamp).format("HH:mm:ss")} /></div>
+                            ) : null}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+        return null;
+    };
+    renderToolbuttons = () => {
+        if (this.props.timeEnabled && this.props.dateTimeWidgetLocation === 'toolbar') {
+            const timestamp = this.state.currentTimestampDrag ? this.state.currentTimestampDrag.time : this.props.currentTimestamp;
+            return (
+                <div className="controlgroup">
+                    <Input onChange={this.setCursorDate} required type="date" value={dayjs(timestamp).format('YYYY-MM-DD')} />
+                    <Input onChange={this.setCursorTime} required type="time" value={dayjs(timestamp).format("HH:mm:ss")} />
+                    <Button onClick={this.setCurrentDateTime}><Icon icon="today" /><span>{LocaleUtils.tr("common.now")}</span></Button>
                 </div>
             );
         }
@@ -132,6 +154,9 @@ class TimelineFeaturesSlider extends React.Component {
             const parts = time.split(":").map(x => parseInt(x, 10));
             this.props.timestampChanged(+dayjs(this.props.currentTimestamp).hour(parts[0]).minute(parts[1]).second(parts[2]));
         }
+    };
+    setCurrentDateTime = () => {
+        this.props.timestampChanged(+dayjs());
     };
     pickCurrentTimestamp = (event) => {
         if ( ["INPUT", "SELECT", "OPTION"].includes(event.target.nodeName)) {

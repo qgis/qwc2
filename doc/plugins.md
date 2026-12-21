@@ -1332,10 +1332,15 @@ Theme switcher panel.
 
 Allows controling the time dimension of temporal WMS layers.
 
+Time dimensions are collected by the QWC Config Generator from the QGS project.
+To dynamically re-query the time-dimension whenever a theme is loaded, set
+the toplevel `config.json` property `dynamicallyQueryLayerDimensions` to `true` (overrideable by theme).
+
 | Property | Type | Description | Default value |
 |----------|------|-------------|---------------|
 | cursorFormat | `string` | The format of the time cursor label. Either `date`, `time` or `datetime`. | `"datetime"` |
 | dateFormat | `string` | The date format in the time controls, i.e. YYYY-MM-DD. | `"YYYY-MM-DD[\n]HH:mm:ss"` |
+| dateTimeWidgetLocation | `{"cursor", "toolbar"}` | The location of the date/time input widgets. | `'cursor'` |
 | defaultAnimationInterval | `number` | The default interval for the temporal animation, in seconds. | `1` |
 | defaultEnabled | `bool` | Default for TimeManager enabled when loading application. `true` or `false` | `false` |
 | defaultFeatureCount | `number` | The default number of features that will be requested. | `100` |

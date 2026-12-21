@@ -183,6 +183,7 @@
     "common.lock2dview",
     "common.mode",
     "common.noresults",
+    "common.now",
     "common.openinattributetable",
     "common.pick",
     "common.point",

@@ -106,6 +106,8 @@ class TimeManager extends React.Component {
         cursorFormat: PropTypes.string,
         /** The date format in the time controls, i.e. YYYY-MM-DD. */
         dateFormat: PropTypes.string,
+        /** The location of the date/time input widgets. */
+        dateTimeWidgetLocation: PropTypes.oneOf(["cursor", "toolbar"]),
         /** The default interval for the temporal animation, in seconds. */
         defaultAnimationInterval: PropTypes.number,
         /** Default for TimeManager enabled when loading application. `true` or `false` */
@@ -150,6 +152,7 @@ class TimeManager extends React.Component {
     static defaultProps = {
         cursorFormat: "datetime",
         dateFormat: "YYYY-MM-DD[\n]HH:mm:ss",
+        dateTimeWidgetLocation: 'cursor',
         defaultAnimationInterval: 1,
         defaultEnabled: false,
         defaultStepSize: 1,
@@ -201,7 +204,8 @@ class TimeManager extends React.Component {
             initialX: null,
             initialY: null,
             initiallyDocked: false
-        }
+        },
+        childToolbuttonsPortal: null
     };
     constructor(props) {
         super(props);
@@ -447,16 +451,17 @@ class TimeManager extends React.Component {
             <div className="time-manager-body" ref={el => {this.bodyEl = el;}}>
                 <div className="time-manager-toolbar">
                     <div className="time-manager-toolbar-controls">
-                        <span className="time-manager-toolbar-block">
+                        <div className="time-manager-toolbar-block">
                             <span>{LocaleUtils.tr("timemanager.toggle")}</span>
                             <ToggleSwitch active={this.state.timeEnabled} onChange={this.toggleTimeEnabled} />
-                        </span>
+                        </div>
                         <ButtonBar buttons={timeButtons} disabled={!this.state.timeEnabled} onClick={this.animationButtonClicked} />
+                        <div className="time-manager-toolbar-block" ref={this.setChildToolbuttonsPortal} />
                         {this.props.markerConfiguration.markersAvailable ? (
-                            <span className="time-manager-toolbar-block">
+                            <div className="time-manager-toolbar-block">
                                 <span>{LocaleUtils.tr("timemanager.markers")}: &nbsp;</span>
                                 <ToggleSwitch active={this.state.markersEnabled} onChange={value => this.setState({markersEnabled: value})} readOnly={!this.state.markersCanBeEnabled} />
-                            </span>
+                            </div>
                         ) : null}
                     </div>
                     <div className="time-manager-options-menubutton">
@@ -487,11 +492,13 @@ class TimeManager extends React.Component {
                         {
                             (computePixelFromTime, computeTimeFromPixel) => (
                                 <TimelineFeaturesSlider
+                                    childToolbuttonsPortal={this.state.childToolbuttonsPortal}
                                     computePixelFromTime={computePixelFromTime}
                                     computeTimeFromPixel={computeTimeFromPixel}
                                     currentTimestamp={this.state.currentTimestamp}
                                     cursorFormat={this.props.cursorFormat}
                                     dateFormat={this.props.dateFormat}
+                                    dateTimeWidgetLocation={this.props.dateTimeWidgetLocation}
                                     displayMode={this.state.timelineDisplay}
                                     endTime={this.state.endTime}
                                     markerConfiguration={markerConfiguration}
@@ -508,6 +515,9 @@ class TimeManager extends React.Component {
                 </div>
             </div>
         );
+    };
+    setChildToolbuttonsPortal = (el) => {
+        this.setState({childToolbuttonsPortal: el});
     };
     dialogGeomChanged = (geom) => {
         this.setState({dialogWidth: geom.docked && this.bodyEl ? MiscUtils.appContainer(this.bodyEl).offsetWidth : geom.width});
