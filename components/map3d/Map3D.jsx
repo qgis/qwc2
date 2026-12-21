@@ -516,7 +516,7 @@ class Map3D extends React.Component {
         // Apply style when loading tile
         tiles.tiles.addEventListener('load-model', ({scene}) => {
             scene.userData.tilesetName = objectId;
-            scene.userData.featureIdAttr = "id";
+            scene.userData.identifyIdAttr = treeOptions?.idAttr ?? "id";
             Tiles3DStyle.applyTileStyle(scene, tiles.userData, this.state.sceneContext);
             if (this.objectContainsPoints(tiles)) {
                 tiles.pointSize = this.state.sceneContext.settings.pointSize;

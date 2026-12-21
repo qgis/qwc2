@@ -175,11 +175,11 @@ class Identify3D extends React.Component {
 
         // Gather extra attributes
         if (this.props.tileInfoServiceUrl) {
-            const {tilesetName, featureIdAttr} = helper.getTileUserData();
+            const {tilesetName, identifyIdAttr} = helper.getTileUserData();
             const url = this.props.tileInfoServiceUrl.replace(
                 '{tileset}', tilesetName
             ).replace(
-                '{objectid}', featureAttrs[featureIdAttr]
+                '{objectid}', featureAttrs[identifyIdAttr]
             );
             Request.get(url).then(response => {
                 response.data.forEach(attr => {
