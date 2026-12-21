@@ -33,16 +33,19 @@ export default class InfiniteTimeline extends React.Component {
         timeSpan: PropTypes.number
     };
     state = {
-        timelineContainerEl: null,
         timelineWidth: 0,
         timeScalePast: 1,
         timeScaleFuture: 1,
         panOffset: 0,
         zoomFactor: 1 // 1 = [startTime, endTime] fits dialog width in linear scale,
     };
-    componentDidUpdate(prevProps, prevState) {
-        if (this.state.timelineContainerEl && (this.props.dialogWidth !== prevProps.dialogWidth || !prevState.timelineContainerEl)) {
-            this.setState((state) => ({timelineWidth: state.timelineContainerEl.getBoundingClientRect().width}));
+    constructor(props) {
+        super(props);
+        this.timelineContainerEl = null;
+    }
+    componentDidUpdate(prevProps) {
+        if (this.timelineContainerEl && this.props.dialogWidth !== prevProps.dialogWidth) {
+            this.setState({timelineWidth: this.timelineContainerEl.getBoundingClientRect().width});
         }
         if (this.props.currentTimestamp !== prevProps.currentTimestamp) {
             const pixel = InfiniteTimeline.computePixelFromTime(this, this.props.currentTimestamp);
@@ -91,9 +94,13 @@ export default class InfiniteTimeline extends React.Component {
         );
     }
     setTimelineContainerRef = (instance) => {
-        if (this.state.timelineContainerEl !== instance) {
-            this.setState({timelineContainerEl: instance});
-        }
+        this.timelineContainerEl = instance;
+        // Delay one cycle to ensure element has non-empty BoundingRect...
+        setTimeout(() => {
+            if (this.timelineContainerEl) {
+                this.setState({timelineWidth: this.timelineContainerEl.getBoundingClientRect().width});
+            }
+        }, 0);
     };
     renderTicks = () => {
         const width = this.state.timelineWidth;
