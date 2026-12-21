@@ -179,7 +179,7 @@ const ThemeUtils = {
         const searchThemeGroup = (themeGroup) => {
             (themeGroup.subdirs || []).forEach(subdir => searchThemeGroup(subdir, filter));
             matches.push(...(themeGroup.items || []).filter(item => {
-                return removeDiacritics(item.title).match(filter) || removeDiacritics(item.keywords || "").match(filter) || removeDiacritics(item.abstract || "").match(filter);
+                return !item.restricted && removeDiacritics(item.title).match(filter) || removeDiacritics(item.keywords || "").match(filter) || removeDiacritics(item.abstract || "").match(filter);
             }));
         };
         searchThemeGroup(themes, filter);
