@@ -191,7 +191,6 @@ const ThemeUtils = {
                 id: theme.id,
                 text: theme.title,
                 theme: theme,
-                layer: ThemeUtils.createThemeLayer(theme, themes),
                 thumbnail: ConfigUtils.getAssetsPath() + "/" + theme.thumbnail
             }))
         }];

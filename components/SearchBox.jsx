@@ -34,6 +34,7 @@ import {UrlParams} from '../utils/PermaLinkUtils';
 import Request from '../utils/Request';
 import {FulltextSearch, SearchResultType} from '../utils/SearchProviders';
 import ServiceLayerUtils from '../utils/ServiceLayerUtils';
+import ThemeUtils from '../utils/ThemeUtils';
 import withTooltip from '../utils/Tooltip';
 import VectorLayerUtils from '../utils/VectorLayerUtils';
 import Icon from './Icon';
@@ -463,7 +464,7 @@ class SearchBox extends React.Component {
                 {result.thumbnail ? (<img className="searchbox-result-thumbnail" onError={(ev) => this.loadFallbackResultImage(ev, group.type)} src={result.thumbnail} />) : null}
                 {result.theme.addOnly ? null : (<Icon className="searchbox-result-openicon" icon="open" />)}
                 <span className="searchbox-result-label" dangerouslySetInnerHTML={{__html: MiscUtils.sanitizeHtml(result.text).replace(/<br\s*\/>/ig, ' ')}} title={result.label ?? result.text} />
-                {result.theme && (addThemes || result.theme.addOnly) ? (<Icon icon="plus" onClick={(ev) => {MiscUtils.killEvent(ev); this.addThemeLayers(result.layer);}} title={LocaleUtils.tr("themeswitcher.addtotheme")}/>) : null}
+                {result.theme && (addThemes || result.theme.addOnly) ? (<Icon icon="plus" onClick={(ev) => {MiscUtils.killEvent(ev); this.addThemeLayers(ThemeUtils.createThemeLayer(result.theme, this.props.themes));}} title={LocaleUtils.tr("themeswitcher.addtotheme")}/>) : null}
             </div>
         );
     };
@@ -584,7 +585,7 @@ class SearchBox extends React.Component {
     };
     selectThemeResult = (provider, group, result) => {
         if (result.theme.addOnly) {
-            this.addThemeLayers(result.layer);
+            this.addThemeLayers(ThemeUtils.createThemeLayer(result.theme, this.props.themes));
             return;
         }
         this.props.setCurrentTheme(result.theme, this.props.themes);
