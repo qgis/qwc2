@@ -83,7 +83,7 @@ class Identify extends React.Component {
         selectionSerializeKeys: PropTypes.object,
         /** Whether to show a layer selector to filter the identify results by layer. */
         showLayerSelector: PropTypes.bool,
-        /** Whether to prefix the identify result titles with the respecitve layer name. */
+        /** Whether to prefix the identify result titles with the respective layer name. */
         showLayerTitles: PropTypes.bool,
         /** Show zoom to all results button. */
         showZoomToResults: PropTypes.bool,
