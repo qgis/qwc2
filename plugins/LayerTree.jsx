@@ -62,7 +62,7 @@ class LayerTree extends React.Component {
         allowMapTips: PropTypes.bool,
         /** Whether to allow removing theme layers. */
         allowRemovingThemeLayers: PropTypes.bool,
-        /** Whether to allow selection of identifyable layers. The `showQueryableIcon` property should be `true` to be able to select identifyable layers. */
+        /** Whether to allow selection of identifiable layers. The `showQueryableIcon` property should be `true` to be able to select identifiable layers. */
         allowSelectIdentifyableLayers: PropTypes.bool,
         /** Whether to display a BBOX dependent legend. Can be `true|false|"theme"`, latter means only for theme layers. */
         bboxDependentLegend: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
