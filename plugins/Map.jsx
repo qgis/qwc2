@@ -46,7 +46,7 @@ class Map extends React.Component {
             enableRotation: PropTypes.bool,
             /** Whether to freeze map updates on pan */
             freezeUpdatesOnPan: PropTypes.bool,
-            /** Kinetic pan paramters, see https://openlayers.org/en/latest/apidoc/module-ol_Kinetic-Kinetic.html. If unset, kinetic panning is disabled. */
+            /** Kinetic pan parameters, see https://openlayers.org/en/latest/apidoc/module-ol_Kinetic-Kinetic.html. If unset, kinetic panning is disabled. */
             kineticPanParams: PropTypes.shape({
                 decay: PropTypes.number,
                 delay: PropTypes.number,
