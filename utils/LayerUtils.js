@@ -1259,10 +1259,7 @@ const LayerUtils = {
         const currentPreset = LayerUtils.computeVisibilityPreset(layers);
 
         for (const [name, preset] of Object.entries(presets)) {
-            // Omit unchecked entries
-            const filteredPreset = Object.fromEntries(Object.entries(preset).filter(entry => entry[1].checked));
-            const filteredCurrentPreset = Object.fromEntries(Object.entries(currentPreset).filter(entry => entry[1].checked));
-            if (isEqual(filteredPreset, filteredCurrentPreset)) {
+            if (isEqual(preset, currentPreset)) {
                 return name;
             }
         }
