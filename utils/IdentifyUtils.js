@@ -300,7 +300,7 @@ const IdentifyUtils = {
         }
         return item.id ?? "";
     },
-    parseXmlFeature(feature, geometrycrs, id, featurereport, displayfield, layername, layertitle, layerinfo, translations) {
+    parseXmlFeature(feature, geometrycrs, id, featurereport, displayfield, layername, layertitle, layerinfo, fieldTranslations) {
         const featureResult = {};
         featureResult.type = "Feature";
         featureResult.id = id;
@@ -333,7 +333,7 @@ const IdentifyUtils = {
                     featureResult.geometry = geoJsonFeature.geometry;
                 }
             } else {
-                const attrname = translations?.layers?.[layername]?.fields?.[attribute.attributes.name.value] ?? attribute.attributes.name.value;
+                const attrname = fieldTranslations[attribute.attributes.name.value] ?? attribute.attributes.name.value;
                 featureResult.properties[attrname] = attribute.attributes.value.value;
                 if (attribute.attributes.attrname) {
                     attrmapping[attrname] = attribute.attributes.attrname.value;
@@ -345,7 +345,7 @@ const IdentifyUtils = {
             featureResult.properties.htmlContent = htmlContent[0].textContent;
             featureResult.properties.htmlContentInline = (htmlContent[0].getAttribute("inline") === "1" || htmlContent[0].getAttribute("inline") === "true");
             featureResult.properties.htmlContent = featureResult.properties.htmlContent.replace(
-                /translate\(([^)]+)\)/g, (match, cap) => translations?.layers?.[layername]?.fields?.[cap] ?? cap
+                /translate\(([^)]+)\)/g, (match, cap) => fieldTranslations[cap] ?? cap
             );
         }
         if (!isEmpty(attrmapping)) {
@@ -361,8 +361,6 @@ const IdentifyUtils = {
         const result = {};
         let idcounter = 0;
         for (const layerEl of layersEl) {
-            const featurereport = layerEl.attributes.featurereport ? layerEl.attributes.featurereport.value : null;
-            const displayfield = layerEl.attributes.displayfield ? layerEl.attributes.displayfield.value : null;
             let layername = "";
             let layertitle = "";
             if (layerEl.attributes.title) {
@@ -378,16 +376,22 @@ const IdentifyUtils = {
                 layername = layerEl.attributes.name.value;
                 layertitle = LayerUtils.searchSubLayer(layer, 'name', layername)?.title ?? layername;
             }
+            const fieldTranslations = layer.translations?.layers?.[layername]?.fields ?? {};
+            const featurereport = layerEl.attributes.featurereport ? layerEl.attributes.featurereport.value : null;
+            let displayfield = layerEl.attributes.displayfield ? layerEl.attributes.displayfield.value : null;
+            if (displayfield) {
+                displayfield = fieldTranslations[displayfield] ?? displayfield;
+            }
 
             const layerinfo = layerEl.attributes.layerinfo ? layerEl.attributes.layerinfo.value : null;
             const features = [].slice.call(layerEl.getElementsByTagName("Feature"));
             if (features.length > 0) {
-                result[layername] = features.map(feature => this.parseXmlFeature(feature, geometrycrs, feature.attributes.id.value, featurereport, displayfield, layername, layertitle, layerinfo, layer.translations));
+                result[layername] = features.map(feature => this.parseXmlFeature(feature, geometrycrs, feature.attributes.id.value, featurereport, displayfield, layername, layertitle, layerinfo, fieldTranslations));
             } else {
                 const attributes = [].slice.call(layerEl.getElementsByTagName("Attribute"));
                 if (attributes.length > 0) {
                     const id = posstr || "" + (idcounter++);
-                    result[layername] = [this.parseXmlFeature(layerEl, geometrycrs, id, featurereport, displayfield, layername, layertitle, layerinfo)];
+                    result[layername] = [this.parseXmlFeature(layerEl, geometrycrs, id, featurereport, displayfield, layername, layertitle, layerinfo, fieldTranslations)];
                 }
             }
         }
