@@ -92,7 +92,7 @@ dateParser.addFormat(qgisDateFormat);
 const DUMMY_END_DATE = new Date('9999-01-01 00:00:00');
 
 /**
- * Allows controling the time dimension of temporal WMS layers.
+ * Allows controlling the time dimension of temporal WMS layers.
  *
  * Time dimensions are collected by the QWC Config Generator from the QGS project.
  * To dynamically re-query the time-dimension whenever a theme is loaded, set
