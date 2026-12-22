@@ -19,7 +19,7 @@ import ThemeUtils from '../utils/ThemeUtils';
 
 
 /**
- * Map button for controling the locate (GPS) state.
+ * Map button for controlling the locate (GPS) state.
  */
 class LocateButton extends React.Component {
     static propTypes = {

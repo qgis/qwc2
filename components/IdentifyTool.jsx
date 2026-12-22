@@ -107,7 +107,7 @@ class IdentifyTool extends React.Component {
         setToolRef: PropTypes.func,
         /** Whether to show a layer selector to filter the identify results by layer. */
         showLayerSelector: PropTypes.bool,
-        /** Whether to prefix the identify result titles with the respecitve layer name. */
+        /** Whether to prefix the identify result titles with the respective layer name. */
         showLayerTitles: PropTypes.bool,
         /** Whether to show the point query marker.  */
         showPointQueryMarker: PropTypes.bool,
