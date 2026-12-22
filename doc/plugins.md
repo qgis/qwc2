@@ -226,7 +226,7 @@ The following core libraries are accessible via `window.qwc2.libs`:
 - `uuid`
 - `url`
 
-The QWC shared components are acessible via `window.qwc2.components`, i.e. `window.qwc2.components.SideBar`.
+The QWC shared components are accessible via `window.qwc2.components`, i.e. `window.qwc2.components.SideBar`.
 
 In addition, the following methods are available on `window.qwc2`:
 
@@ -554,7 +554,7 @@ while still allowing to transiently identify features with the Identify plugin.
 | resultMultiDisplay | `bool` | Whether multi-display mode should be enabled by default, only relevant if `resultDisplayMode` is `paginated`. | `false` |
 | selectionSerializeKeys | `object` | Lookup of `{"<layerUrl#layerName>": "<key>"}` of keys (i.e. the feature attribute name) used when serializing selections. If `selectionSerializeKeys` is set, only the layers listed will be exported. | `undefined` |
 | showLayerSelector | `bool` | Whether to show a layer selector to filter the identify results by layer. | `true` |
-| showLayerTitles | `bool` | Whether to prefix the identify result titles with the respecitve layer name. | `true` |
+| showLayerTitles | `bool` | Whether to prefix the identify result titles with the respective layer name. | `true` |
 | showZoomToResults | `bool` | Show zoom to all results button. | `true` |
 | skipEmptyFeatureAttributes | `bool` | Whether to skip empty feature attributes. | `undefined` |
 
@@ -685,7 +685,7 @@ for customized queries and templates for the result presentation.
 | resultMultiDisplay | `bool` | Whether multi-display mode should be enabled by default, only relevant if `resultDisplayMode` is `paginated`. | `false` |
 | selectionSerializeKeys | `object` | Lookup of `{"<layerUrl#layerName>": "<key>"}` of keys (i.e. the feature attribute name) used when serializing selections. If `selectionSerializeKeys` is set, only the layers listed will be exported. | `undefined` |
 | showLayerSelector | `bool` | Whether to show a layer selector to filter the identify results by layer. | `true` |
-| showLayerTitles | `bool` | Whether to prefix the identify result titles with the respecitve layer name. | `true` |
+| showLayerTitles | `bool` | Whether to prefix the identify result titles with the respective layer name. | `true` |
 | showZoomToResults | `bool` | Show zoom to all results button. | `undefined` |
 | skipEmptyFeatureAttributes | `bool` | Whether to skip empty feature attributes. | `undefined` |
 
@@ -774,7 +774,7 @@ with containing a container element with id=legendcontainer.
 | allowLayerTreeSeparators | `bool` | Whether to allow adding separator entries in the layer tree, useful for organizing the tree. | `undefined` |
 | allowMapTips | `bool` | Whether to allow enabling map tips. | `true` |
 | allowRemovingThemeLayers | `bool` | Whether to allow removing theme layers. | `undefined` |
-| allowSelectIdentifyableLayers | `bool` | Whether to allow selection of identifyable layers. The `showQueryableIcon` property should be `true` to be able to select identifyable layers. | `false` |
+| allowSelectIdentifyableLayers | `bool` | Whether to allow selection of identifiable layers. The `showQueryableIcon` property should be `true` to be able to select identifiable layers. | `false` |
 | bboxDependentLegend | `{bool, string}` | Whether to display a BBOX dependent legend. Can be `true|false|"theme"`, latter means only for theme layers. | `false` |
 | dndDelay | `number` | The DnD delay when dragging a layer tree entry, in milliseconds. | `200` |
 | enableLegendPrint | `bool` | Whether to enable the legend print functionality. | `true` |
@@ -804,7 +804,7 @@ with containing a container element with id=legendcontainer.
 
 ## LocateButton<a name="locatebutton"></a>
 
-Map button for controling the locate (GPS) state.
+Map button for controlling the locate (GPS) state.
 
 | Property | Type | Description | Default value |
 |----------|------|-------------|---------------|
@@ -818,7 +818,7 @@ The main map component.
 
 | Property | Type | Description | Default value |
 |----------|------|-------------|---------------|
-| mapOptions | `{`<br />`  constrainExtent: bool,`<br />`  constrainOnlyCenter: bool,`<br />`  enableRotation: bool,`<br />`  freezeUpdatesOnPan: bool,`<br />`  kineticPanParams: {`<br />`    decay: number,`<br />`    delay: number,`<br />`    minVelocity: number,`<br />`  },`<br />`  panPageSize: number,`<br />`  panStepSize: number,`<br />`  rotation: number,`<br />`  zoomDuration: number,`<br />`}` | Map options.<br />- `constrainExtent`: Whether to constrain the map extent to the theme extent.<br />- `constrainOnlyCenter`: Whether to constrain only the map center to the theme extent.<br />- `enableRotation`: Whether to allow rotating the map.<br />- `freezeUpdatesOnPan`: Whether to freeze map updates on pan<br />- `kineticPanParams`: Kinetic pan paramters, see https://openlayers.org/en/latest/apidoc/module-ol_Kinetic-Kinetic.html. If unset, kinetic panning is disabled.<br />- `panPageSize`: Pan step when pressing PageUp/Down keys, as a fraction of the map width/height.<br />- `panStepSize`: Pan step when pressing the arrow keys, as a fraction of the map width/height.<br />- `rotation`: Initial map rotation, in degrees.<br />- `zoomDuration`: Duration of the zoom animation, in ms. | `{`<br />`    constrainExtent: false,`<br />`    constrainOnlyCenter: false,`<br />`    enableRotation: true,`<br />`    freezeUpdatesOnPan: true,`<br />`    kineticPanParams: null,`<br />`    panPageSize: 1,`<br />`    panStepSize: 0.25,`<br />`    rotation: 0,`<br />`    zoomDuration: 250`<br />`}` |
+| mapOptions | `{`<br />`  constrainExtent: bool,`<br />`  constrainOnlyCenter: bool,`<br />`  enableRotation: bool,`<br />`  freezeUpdatesOnPan: bool,`<br />`  kineticPanParams: {`<br />`    decay: number,`<br />`    delay: number,`<br />`    minVelocity: number,`<br />`  },`<br />`  panPageSize: number,`<br />`  panStepSize: number,`<br />`  rotation: number,`<br />`  zoomDuration: number,`<br />`}` | Map options.<br />- `constrainExtent`: Whether to constrain the map extent to the theme extent.<br />- `constrainOnlyCenter`: Whether to constrain only the map center to the theme extent.<br />- `enableRotation`: Whether to allow rotating the map.<br />- `freezeUpdatesOnPan`: Whether to freeze map updates on pan<br />- `kineticPanParams`: Kinetic pan parameters, see https://openlayers.org/en/latest/apidoc/module-ol_Kinetic-Kinetic.html. If unset, kinetic panning is disabled.<br />- `panPageSize`: Pan step when pressing PageUp/Down keys, as a fraction of the map width/height.<br />- `panStepSize`: Pan step when pressing the arrow keys, as a fraction of the map width/height.<br />- `rotation`: Initial map rotation, in degrees.<br />- `zoomDuration`: Duration of the zoom animation, in ms. | `{`<br />`    constrainExtent: false,`<br />`    constrainOnlyCenter: false,`<br />`    enableRotation: true,`<br />`    freezeUpdatesOnPan: true,`<br />`    kineticPanParams: null,`<br />`    panPageSize: 1,`<br />`    panStepSize: 0.25,`<br />`    rotation: 0,`<br />`    zoomDuration: 250`<br />`}` |
 | showLoading | `bool` | Whether to display the loading spinner when layers are loading. | `true` |
 | swipeGeometryTypeBlacklist | `[string]` | A list of layer geometry types to ignore when determining the top-most layer to compare. | `[]` |
 | swipeLayerNameBlacklist | `[string]` | A list of layer names to ignore when determining the top-most layer to compare. You can use `*` as a wildcard character. | `[]` |
@@ -947,7 +947,7 @@ See https://docs.qgis.org/3.28/en/docs/server_manual/services/wms.html#wms-getle
 
 Displays maptips by hovering over features on the map.
 
-Queries the map tips configured in the QGIS layer properites over GetFeatureInfo.
+Queries the map tips configured in the QGIS layer properties over GetFeatureInfo.
 
 The map tip needs to be configured in QGIS Layer Properties &rarr; Display.
 
@@ -1330,7 +1330,7 @@ Theme switcher panel.
 
 ## TimeManager<a name="timemanager"></a>
 
-Allows controling the time dimension of temporal WMS layers.
+Allows controlling the time dimension of temporal WMS layers.
 
 Time dimensions are collected by the QWC Config Generator from the QGS project.
 To dynamically re-query the time-dimension whenever a theme is loaded, set
