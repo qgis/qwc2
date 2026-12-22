@@ -254,7 +254,7 @@ const actionFunctions = {
  * - `uuid`
  * - `url`
  *
- * The QWC shared components are acessible via `window.qwc2.components`, i.e. `window.qwc2.components.SideBar`.
+ * The QWC shared components are accessible via `window.qwc2.components`, i.e. `window.qwc2.components.SideBar`.
  *
  * In addition, the following methods are available on `window.qwc2`:
  */
