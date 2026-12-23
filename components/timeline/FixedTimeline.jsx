@@ -35,12 +35,15 @@ export default class FixedTimeline extends React.Component {
         timeSpan: PropTypes.number
     };
     state = {
-        ticksContainerEl: null,
         timelineWidth: 0
     };
+    constructor(props) {
+        super(props);
+        this.ticksContainerEl = null;
+    }
     componentDidUpdate(prevProps, prevState) {
-        if (this.state.ticksContainerEl && (this.props.dialogWidth !== prevProps.dialogWidth || !prevState.ticksContainerEl)) {
-            this.setState((state) => ({timelineWidth: state.ticksContainerEl.getBoundingClientRect().width}));
+        if (this.ticksContainerEl && this.props.dialogWidth !== prevProps.dialogWidth) {
+            this.setState({timelineWidth: this.ticksContainerEl.getBoundingClientRect().width});
         }
         // Automatically pan if nearing the start/end of timeline
         if (this.props.currentTimestamp > this.props.endTime - 0.1 * this.props.timeSpan) {
@@ -133,9 +136,13 @@ export default class FixedTimeline extends React.Component {
         }, {once: true, capture: true});
     };
     setTicksContainerRef = (instance) => {
-        if (this.state.ticksContainerEl !== instance) {
-            this.setState({ticksContainerEl: instance});
-        }
+        this.ticksContainerEl = instance;
+        // Delay one cycle to ensure element has non-empty BoundingRect...
+        setTimeout(() => {
+            if (this.ticksContainerEl) {
+                this.setState({timelineWidth: this.ticksContainerEl.getBoundingClientRect().width});
+            }
+        }, 0);
     };
     renderTicks = () => {
         // Render approx 1 tick every 100 px
