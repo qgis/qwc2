@@ -847,13 +847,16 @@
     },
     "sunexposure3d": {
       "end": "Czas końca",
+      "hint": "",
       "hoursOfSunlight": "Godzin nasłonecznienia",
       "includeterrain": "Uwzględnij teren",
       "irradiation": "",
       "meanIrradiance": "",
+      "pointsize": "",
       "spatialres": "",
       "start": "Czas początku",
-      "tempres": ""
+      "tempres": "",
+      "visualization": ""
     },
     "themelayerslist": {
       "addanyway": "",
