@@ -773,6 +773,7 @@ class Print extends React.Component {
             formData[mapName + ":HIGHLIGHT_LABELFRAMEOUTLINECOLOR"] = highlightParams.labelFrameOutlines.join(";");
             formData[mapName + ":HIGHLIGHT_LABELFRAMESIZE"] = highlightParams.labelFrameSizes.join(";");
             formData[mapName + ":HIGHLIGHT_LABELFRAMEOUTLINEWIDTH"] = highlightParams.labelFrameOutlineWidths.join(";");
+            formData[mapName + ":HIGHLIGHT_OVERLAY"] = "true";
         }
 
         // Add grid params

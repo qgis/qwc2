@@ -193,6 +193,7 @@ class HeightProfilePrintDialog_ extends React.PureComponent {
             HIGHLIGHT_LABELFRAMEOUTLINECOLOR: highlightParams.labelFrameOutlines.join(";"),
             HIGHLIGHT_LABELFRAMESIZE: highlightParams.labelFrameSizes.join(";"),
             HIGHLIGHT_LABELFRAMEOUTLINEWIDTH: highlightParams.labelFrameOutlineWidths.join(";"),
+            HIGHLIGHT_OVERLAY: "true",
             csrf_token: MiscUtils.getCsrfToken(),
             ...exportParams
         };

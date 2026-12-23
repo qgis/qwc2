@@ -460,6 +460,7 @@ class MapExport extends React.Component {
         params.HIGHLIGHT_LABELFRAMEOUTLINECOLOR = highlightParams.labelFrameOutlines.join(";");
         params.HIGHLIGHT_LABELFRAMESIZE = highlightParams.labelFrameSizes.join(";");
         params.HIGHLIGHT_LABELFRAMEOUTLINEWIDTH = highlightParams.labelFrameOutlineWidths.join(";");
+        params.HIGHLIGHT_OVERLAY = "true";
 
         // Watermark params
         Object.keys(this.props.theme.watermark || {}).forEach(key => {
