@@ -370,7 +370,7 @@ class TimeManager extends React.Component {
     renderBody = () => {
         const timeButtons = [
             {key: "rewind", tooltip: LocaleUtils.tr("timemanager.rewind"), icon: "nav-start"},
-            {key: "now", tooltip: LocaleUtils.tr("timemanager.now"), icon: "today"},
+            this.props.dateTimeWidgetLocation !== "toolbar" ? {key: "now", tooltip: LocaleUtils.tr("common.now"), icon: "today"} : null,
             {key: "prev", tooltip: LocaleUtils.tr("timemanager.stepback"), icon: "nav-left"},
             {key: "playrev", tooltip: LocaleUtils.tr("timemanager.playrev"), icon: "triangle-left", disabled: this.state.animationActive},
             {key: "stop", tooltip: LocaleUtils.tr("timemanager.stop"), icon: "square", disabled: !this.state.animationActive},
