@@ -772,7 +772,6 @@
     "timemanager.loop",
     "timemanager.markers",
     "timemanager.notemporaldata",
-    "timemanager.now",
     "timemanager.past",
     "timemanager.play",
     "timemanager.playrev",
