@@ -288,8 +288,8 @@ export default function layers(state = defaultState, action) {
                 features: addFeatures,
                 role: action.layer.role || LayerRole.USERLAYER,
                 queryable: action.layer.queryable || false,
-                visibility: action.layer.visibility || true,
-                opacity: action.layer.opacity || 255,
+                visibility: action.layer.visibility ?? true,
+                opacity: action.layer.opacity ?? 255,
                 layertreehidden: action.layer.layertreehidden || action.layer.role > LayerRole.USERLAYER,
                 bbox: VectorLayerUtils.computeFeaturesBBox(action.features),
                 srcid: action.layer.srcid ?? uuidv4()
