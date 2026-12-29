@@ -22,6 +22,7 @@ import MiscUtils from '../utils/MiscUtils';
 import Request from '../utils/Request';
 import Icon from './Icon';
 import IdentifyAttribute from './IdentifyAttribute';
+import CopyButton from './widgets/CopyButton';
 
 import './style/IdentifyResult.css';
 
@@ -46,6 +47,7 @@ class IdentifyResult extends React.PureComponent {
         longAttributesDisplay: PropTypes.string,
         openExternalUrl: PropTypes.func,
         setHighlightedFeatures: PropTypes.func,
+        showAttributeCopyButton: PropTypes.bool,
         showLayerTitles: PropTypes.bool,
         skipEmptyFeatureAttributes: PropTypes.bool
     };
@@ -112,6 +114,7 @@ class IdentifyResult extends React.PureComponent {
                         <tr key={attrib}>
                             <td className={"identify-attr-title " + this.props.longAttributesDisplay}><i>{attrib}</i></td>
                             <td className={"identify-attr-value " + this.props.longAttributesDisplay}>
+                                {this.props.showAttributeCopyButton ? this.renderCopyButton(feature.properties[attrib]) : null}
                                 <IdentifyAttribute
                                     attrName={attrib} attrValue={feature.properties[attrib]}
                                     feature={feature} layer={layerid}
@@ -222,6 +225,15 @@ class IdentifyResult extends React.PureComponent {
             }
         });
         return rows;
+    };
+    renderCopyButton = (value) => {
+        if (value === null || value === undefined || value === "") {
+            return null;
+        }
+        const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+        return (
+            <CopyButton buttonClass="identify-attr-copy-button" text={text} />
+        );
     };
     getFeatureReportUrl = (report, result) => {
         const serviceUrl = ConfigUtils.getConfigProp("documentServiceUrl").replace(/\/$/, "");

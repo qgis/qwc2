@@ -65,6 +65,7 @@ class IdentifyViewer extends React.Component {
         resultsChanged: PropTypes.func,
         setActiveLayerInfo: PropTypes.func,
         setCurrentTask: PropTypes.func,
+        showAttributeCopyButton: PropTypes.bool,
         showAttributeTableLink: PropTypes.bool,
         showHighlight: PropTypes.bool,
         showLayerSelector: PropTypes.bool,
@@ -428,6 +429,7 @@ class IdentifyViewer extends React.Component {
                 layerid={layerid}
                 longAttributesDisplay={this.props.longAttributesDisplay}
                 setHighlightedFeatures={this.setHighlightedFeatures}
+                showAttributeCopyButton={this.props.showAttributeCopyButton}
                 showLayerTitles={this.props.showLayerTitles}
                 skipEmptyFeatureAttributes={this.props.skipEmptyFeatureAttributes}
             />

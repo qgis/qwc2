@@ -105,6 +105,8 @@ class IdentifyTool extends React.Component {
         selectionSerializeKeys: PropTypes.object,
         setCurrentTask: PropTypes.func,
         setToolRef: PropTypes.func,
+        /** Whether to show a button to copy an attribute value to the clipboard when hovering it. */
+        showAttributeCopyButton: PropTypes.bool,
         /** Whether to show a layer selector to filter the identify results by layer. */
         showLayerSelector: PropTypes.bool,
         /** Whether to prefix the identify result titles with the respective layer name. */
@@ -655,6 +657,7 @@ class IdentifyTool extends React.Component {
                         resultGridSize={this.props.resultGridSize}
                         resultMultiDisplay={this.props.resultMultiDisplay}
                         resultsChanged={results => this.setState({identifyResults: results})}
+                        showAttributeCopyButton={this.props.showAttributeCopyButton}
                         showHighlight={this.state.resultsVisible}
                         showLayerSelector={this.props.showLayerSelector}
                         showLayerTitles={this.props.showLayerTitles}
