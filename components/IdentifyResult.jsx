@@ -10,13 +10,16 @@ import htmlReactParser, {domToReact} from 'html-react-parser';
 import React from 'react';
 import {connect} from 'react-redux';
 
+import FileSaver from 'file-saver';
 import isEmpty from 'lodash.isempty';
+import mime from 'mime';
 import PropTypes from 'prop-types';
 
 import {openExternalUrl} from '../actions/windows';
 import ConfigUtils from '../utils/ConfigUtils';
 import LocaleUtils from '../utils/LocaleUtils';
 import MiscUtils from '../utils/MiscUtils';
+import Request from '../utils/Request';
 import Icon from './Icon';
 import IdentifyAttribute from './IdentifyAttribute';
 
@@ -123,7 +126,7 @@ class IdentifyResult extends React.PureComponent {
                 rows.push(
                     <tr key={"__featurereport" + idx}>
                         <td className={"identify-attr-title " + this.props.longAttributesDisplay}><i>{LocaleUtils.tr("identify.featureReport") + (report.title ? (": " + report.title) : "")}</i></td>
-                        <td className={"identify-attr-value " + this.props.longAttributesDisplay}><a href={this.getFeatureReportUrl(report, feature)} rel="noreferrer" target="_blank">{LocaleUtils.tr("identify.link")}</a></td>
+                        <td className={"identify-attr-value " + this.props.longAttributesDisplay}><a href={this.getFeatureReportUrl(report, feature)} onClick={ev => this.downloadFeatureReport(ev, report, feature)} rel="noreferrer" target="_blank">{LocaleUtils.tr("identify.link")}</a></td>
                     </tr>
                 );
             });
@@ -151,7 +154,7 @@ class IdentifyResult extends React.PureComponent {
                                     <i>{LocaleUtils.tr("identify.featureReport") + (report.title ? (": " + report.title) : "")}</i>
                                 </td>
                                 <td className={"identify-attr-value " + this.props.longAttributesDisplay}>
-                                    <a href={this.getFeatureReportUrl(report, feature)} rel="noreferrer" target="_blank">
+                                    <a href={this.getFeatureReportUrl(report, feature)} onClick={ev => this.downloadFeatureReport(ev, report, feature)} rel="noreferrer" target="_blank">
                                         {LocaleUtils.tr("identify.link")}
                                     </a>
                                 </td>
@@ -232,6 +235,20 @@ class IdentifyResult extends React.PureComponent {
         const path = "/" + report.template + "." + (report.format || "pdf");
         const query = Object.keys(params).map(key => encodeURIComponent(key) + "=" + encodeURIComponent(params[key])).join("&");
         return serviceUrl + path + "?" + query;
+    };
+    downloadFeatureReport = (ev, report, feature) => {
+        // Download the report instead of following the link, so that the file can be named after the report title
+        ev.preventDefault();
+        const format = report.format || "pdf";
+        const basename = report.filename || (report.title ? report.title.replace(" ", "_") : report.template);
+        const filename = basename + "." + format;
+        Request.get(this.getFeatureReportUrl(report, feature), {responseType: "arraybuffer"}).then(response => {
+            const mimeType = mime.getType(filename) || "application/octet-stream";
+            FileSaver.saveAs(new Blob([response.data], {type: mimeType}), filename);
+        }).catch(() => {
+            /* eslint-disable-next-line */
+            alert(LocaleUtils.tr("identify.reportfail"));
+        });
     };
     attributeLinkClicked = (ev) => {
         this.props.openExternalUrl(ev.currentTarget.href, ev.currentTarget.target);
