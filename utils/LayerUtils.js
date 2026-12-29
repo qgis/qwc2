@@ -957,7 +957,7 @@ const LayerUtils = {
                         params[identifier + ":opacities"] = layer.params.OPACITIES;
                     }
                 } else {
-                    params.OPACITIES.push(layer.opacity || "255");
+                    params.OPACITIES.push(String(layer.opacity ?? 255));
                 }
                 if (layer.url.includes("?")) {
                     params[identifier + ":IgnoreGetMapUrl"] = "1";
