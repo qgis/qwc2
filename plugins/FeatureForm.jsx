@@ -252,6 +252,7 @@ class FeatureForm extends React.Component {
                             layerid={this.state.selectedFeature.replace(/#[^#]+$/, '')}
                             longAttributesDisplay={identifyCfg.longAttributesDisplay}
                             setHighlightedFeatures={() => {}}
+                            showAttributeCopyButton={identifyCfg.showAttributeCopyButton}
                             skipEmptyFeatureAttributes={identifyCfg.skipEmptyFeatureAttributes}
                         />
                     );

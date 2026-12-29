@@ -81,6 +81,8 @@ class Identify extends React.Component {
         resultMultiDisplay: PropTypes.bool,
         /** Lookup of `{"<layerUrl#layerName>": "<key>"}` of keys (i.e. the feature attribute name) used when serializing selections. If `selectionSerializeKeys` is set, only the layers listed will be exported. */
         selectionSerializeKeys: PropTypes.object,
+        /** Whether to show a button to copy an attribute value to the clipboard when hovering it. */
+        showAttributeCopyButton: PropTypes.bool,
         /** Whether to show a layer selector to filter the identify results by layer. */
         showLayerSelector: PropTypes.bool,
         /** Whether to prefix the identify result titles with the respective layer name. */
@@ -176,6 +178,7 @@ class Identify extends React.Component {
                 resultMultiDisplay={this.props.resultMultiDisplay}
                 selectionSerializeKeys={this.props.selectionSerializeKeys}
                 setToolRef={el => { this.toolRef = el; }}
+                showAttributeCopyButton={this.props.showAttributeCopyButton}
                 showLayerSelector={this.props.showLayerSelector}
                 showLayerTitles={this.props.showLayerTitles}
                 showZoomToResults={this.props.showZoomToResults}

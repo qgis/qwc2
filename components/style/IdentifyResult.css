@@ -84,6 +84,23 @@ table.identify-attribute-list td.identify-attr-value {
     width: 60%;
 }
 
+table.identify-attribute-list td.identify-attr-value:has(> button.identify-attr-copy-button) {
+    position: relative;
+}
+
+table.identify-attribute-list td.identify-attr-value > button.identify-attr-copy-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    padding: 0 0.25em;
+    visibility: hidden;
+}
+
+table.identify-attribute-list tr:hover > td.identify-attr-value > button.identify-attr-copy-button {
+    visibility: visible;
+}
+
 table.identify-attribute-list td.identify-attr-value > a > img {
     max-width: 100%;
 }
