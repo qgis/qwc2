@@ -107,7 +107,7 @@ class IdentifyResult extends React.PureComponent {
                 ));
             } else {
                 rows = properties.map(attrib => {
-                    if (this.props.skipEmptyFeatureAttributes && (feature.properties[attrib] || "NULL") === "NULL") {
+                    if (this.props.skipEmptyFeatureAttributes && ["", "NULL", null, undefined].includes(feature.properties[attrib])) {
                         return null;
                     }
                     return (
